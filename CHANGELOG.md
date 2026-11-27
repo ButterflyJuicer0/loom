@@ -113,6 +113,10 @@ that ran live. Format after [Keep a Changelog](https://keepachangelog.com/).
   of Loom's own leaves the sidebar too, into Loom's trash.
 
 ### Changed
+- **山山兔: no pointer on a menu's option**: the option under the cursor is
+  marked by its blue alone; the small arrow at its right end, which sat on
+  the chevron of an option that opens another, is gone from menus. Search
+  results keep it.
 - **山山兔: the sidebar on warm beige**: the sidebar's ground is a bright,
   warm beige, ruled a shade deeper, with its text in brown ink — in place
   of the pale blue by day and the navy by night. In the dark appearance the
