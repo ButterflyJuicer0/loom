@@ -94,6 +94,20 @@ Some features are told only in the skill that uses them and in
   and `Loom.Agent.Btw.Worker`, `fork_spec/1` in each backend,
   `/api/agents/:id/btw`; `frontend/src/Btw.tsx`, `useBtw.ts`; measurements in
   `docs/backends.md` §6.15.
+- **Take the last turn back (撤回这一轮).** For a message sent to the wrong
+  session, say. Under the user's last message, beside copy, an undo arrow
+  shows when the session is a Claude Code one, at rest, with nothing queued.
+  After a confirm, that message and everything after it leave the
+  conversation, and a line 已撤回一轮：“…” stands where they were. The agent
+  forgets them too: the next turn runs on a fork of Claude Code's
+  conversation cut just before that message (`--resume-session-at`, a hidden
+  flag of Claude Code's), under a new id, and the old record stays on disk.
+  Files the turn changed are not restored. The events are not deleted but
+  moved to `withdrawn.jsonl` in the session's directory. Loom has no button
+  to bring them back. Only the last turn can be taken back, but it can be
+  done again to go one more turn back. Not for Codex or Kiro sessions.
+  Session API: `Loom.Agent.withdraw/1`, channel event `withdraw`, event kind
+  `withdrawn`; `WithdrawButton` in `frontend/src/Chat.tsx`.
 - **A tool call that takes too long: send it to the background, or stop it.**
   In a Claude Code session, a tool call the turn is waiting on gets controls
   on its own row — the "using N tools" row, and the tool's card inside it —

@@ -220,7 +220,11 @@ export function applyEvent(t: Transcript, event: AgentEvent): Transcript {
 
   return {
     ...t,
-    events: [...t.events, event],
+    // A turn taken back: its events go, from the message that began it on.
+    events:
+      event.kind === "withdrawn"
+        ? [...t.events.filter((e) => e.seq < Number(p.from_seq)), event]
+        : [...t.events, event],
     lastSeq: event.seq,
     // This is the delta→event handover: the event supersedes the placeholder
     // its chunks were going into.
@@ -651,6 +655,17 @@ export function buildTimeline(t: Transcript, say: Say = asWritten): TimelineItem
 
       // The model wrote its tool calls as text instead of making them, and
       // Claude Code asked it again: why a second answer follows the first.
+      // The turn before it, taken back: a line where it was, so the gap is
+      // not a mystery, with the first words of the message it began with.
+      case "withdrawn": {
+        const said = String(p.text ?? "").split("\n")[0].slice(0, 40)
+        items.push({
+          key,
+          kind: "notice",
+          text: said ? say("Took back a turn: “{text}”", { text: said }) : say("Took back a turn"),
+        })
+        break
+      }
       case "call_retry":
         items.push({
           key,

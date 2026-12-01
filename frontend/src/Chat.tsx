@@ -30,6 +30,7 @@ import {
   Square,
   SquareTerminal,
   Wrench,
+  Undo2,
   X,
 } from "lucide-react"
 import {
@@ -78,6 +79,7 @@ import { itemForAttachment, itemForOutput, itemForPath, type CanvasItem } from "
 import { BackendIcon } from "./BackendIcon"
 import { BACKENDS } from "./NewMenu"
 import { formatBytes } from "./format"
+import { Confirm } from "./Confirm"
 import { t } from "./i18n"
 import { isComposing } from "./ime"
 import { Markdown, MessageCopy, OutputLink } from "./markdown"
@@ -174,6 +176,10 @@ const TaskActions = createContext<{
   stop: (taskId: string) => Promise<string | null>
 } | null>(null)
 
+// The last message of the user's, when it can be taken back (Claude Code, at
+// rest, nothing queued): its item's key, and how. See `WithdrawButton`.
+const Withdraw = createContext<{ key: string; withdraw: () => Promise<string | null> } | null>(null)
+
 // What a message that did not get through can do: be sent again, or let go.
 const Unsent = createContext<{ resend: (id: string) => void; discard: (id: string) => void }>({
   resend: () => {},
@@ -224,7 +230,7 @@ export function Chat({
     })
   }
 
-  const { transcript, joinError, submit, resend, discard, interrupt, dropQueued, steerQueued, rename, background, stopTask, draft: remoteDraft } = useAgent(
+  const { transcript, joinError, submit, resend, discard, interrupt, dropQueued, steerQueued, rename, background, stopTask, withdraw, draft: remoteDraft } = useAgent(
     session.id,
     (event) => {
       if (event.kind === "output_files") {
@@ -265,6 +271,12 @@ export function Chat({
   // it) would pull it back down just after `gg` or `k` scrolled it up.
   const items = useMemo(() => foldFinished(buildTimeline(transcript, t), busy), [transcript, busy])
   const replies = useMemo(() => (busy ? null : currentReplies(items)), [items, busy])
+  const withdrawable = useMemo(() => {
+    if (session.backend !== "claude_code" || busy || transcript.queue.length > 0) return null
+    const last = [...items].reverse().find((i) => i.kind === "user")
+    if (!last || last.kind !== "user" || last.pending || last.queued || !last.at) return null
+    return { key: last.key, withdraw }
+  }, [session.backend, busy, transcript.queue.length, items, withdraw])
   const [draft, setDraft] = useDraft(session.id, remoteDraft)
   const narrow = useNarrow()
   // "Share…": picking what of the conversation goes into a PDF (Share.tsx).
@@ -421,6 +433,7 @@ export function Chat({
       <OpenCanvas.Provider value={onOpenCanvas}>
       <OpenSession.Provider value={onOpenSession}>
         <Unsent.Provider value={unsent}>
+        <Withdraw.Provider value={withdrawable}>
         <TaskActions.Provider value={taskActions}>
         <OutputLink.Provider value={renderOutput}>
           <Timeline
@@ -471,6 +484,7 @@ export function Chat({
           />
         </OutputLink.Provider>
         </TaskActions.Provider>
+        </Withdraw.Provider>
         </Unsent.Provider>
 
         {sharing && (
@@ -1518,7 +1532,10 @@ function ItemView({ item, sessionId, onAnswer }: ItemProps) {
             {item.origin === "relay" && <span className="tag"><Forward /> {t("sent here")}</span>}
             {item.at && <Clock at={item.at} />}
           </div>
-          {item.text.trim() !== "" && !item.pending && <MessageCopy text={item.text} />}
+          <div className="user-actions">
+            <WithdrawButton itemKey={item.key} />
+            {item.text.trim() !== "" && !item.pending && <MessageCopy text={item.text} />}
+          </div>
         </div>
       )
 
@@ -1586,6 +1603,44 @@ function ItemView({ item, sessionId, onAnswer }: ItemProps) {
     case "cron":
       return <CronJobs jobs={item.jobs} />
   }
+}
+
+/**
+ * Under the user's last message, when it can be: take the turn back, as if it
+ * had never been sent — the message sent to the wrong session. Asked first:
+ * the agent forgets it too, and Loom offers no way to bring it back.
+ */
+function WithdrawButton({ itemKey }: { itemKey: string }) {
+  const can = useContext(Withdraw)
+  const [asking, setAsking] = useState(false)
+  if (!can || can.key !== itemKey) return null
+  return (
+    <>
+      <button
+        type="button"
+        className="msg-copy msg-withdraw"
+        onClick={() => setAsking(true)}
+        title={t("Take this turn back")}
+        aria-label={t("Take this turn back")}
+      >
+        <Undo2 />
+      </button>
+      {asking && (
+        <Confirm
+          title={t("Take this turn back?")}
+          detail={t("This message and everything after it leave the conversation, and the agent forgets them. What it did to files is not undone.")}
+          action={t("Take back")}
+          busyAction={t("Taking back…")}
+          danger={false}
+          onYes={async () => {
+            const why = await can.withdraw()
+            if (why) throw new Error(why)
+          }}
+          onClose={() => setAsking(false)}
+        />
+      )}
+    </>
+  )
 }
 
 /**

@@ -409,8 +409,13 @@
   max-width: 100%;
 }
 
-.user-turn > .msg-copy {
+.user-turn > .user-actions {
+  display: flex;
   margin: 2px -4px 0 0;
+}
+
+.user-actions:empty {
+  display: none;
 }
 
 .bubble.user {
