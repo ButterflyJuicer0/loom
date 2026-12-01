@@ -94,6 +94,12 @@ Some features are told only in the skill that uses them and in
   and `Loom.Agent.Btw.Worker`, `fork_spec/1` in each backend,
   `/api/agents/:id/btw`; `frontend/src/Btw.tsx`, `useBtw.ts`; measurements in
   `docs/backends.md` §6.15.
+- **A tool's full output.** A tool card shows the first lines of its output.
+  When there is more, the last lines fade out and a line under it reads
+  **展开全部输出（N 行） / Show all output (N lines)**. Tap it, or the card's
+  header, to see the whole output, which scrolls once it passes most of the
+  screen. **收起输出 / Fold the output** folds it again. Loom keeps the whole
+  output; only the view is folded. `ToolOutput` in `frontend/src/Chat.tsx`.
 - **A tool call that takes too long: send it to the background, or stop it.**
   In a Claude Code session, a tool call the turn is waiting on gets controls
   on its own row — the "using N tools" row, and the tool's card inside it —

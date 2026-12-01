@@ -6,6 +6,7 @@ import {
   ChevronDown,
   ChevronLeft,
   ChevronRight,
+  ChevronUp,
   Cpu,
   Clock as ClockIcon,
   CornerDownRight,
@@ -2189,15 +2190,60 @@ function ToolCard({
       )}
 
       {output.trim() !== "" && (
-        <pre
-          className={
-            "tool-output" + (open ? " full" : "") + (live ? " live" : "")
-          }
-        >
-          {output}
-        </pre>
+        <ToolOutput output={output} open={open} live={live} onToggle={() => setOpen((v) => !v)} />
       )}
     </div>
+  )
+}
+
+/**
+ * A tool's output. Folded it shows its first lines; when there is more, the
+ * fold says so — a fade, and a line to open it with — so a long result is
+ * not read as cut off. Open, it is shown whole, scrolling past a screenful.
+ */
+function ToolOutput({
+  output,
+  open,
+  live,
+  onToggle,
+}: {
+  output: string
+  open: boolean
+  live: boolean
+  onToggle: () => void
+}) {
+  const ref = useRef<HTMLPreElement>(null)
+  const [clipped, setClipped] = useState(false)
+  useLayoutEffect(() => {
+    const el = ref.current
+    if (!el || open) return
+    const measure = () => setClipped(el.scrollHeight > el.clientHeight + 1)
+    measure()
+    const ro = new ResizeObserver(measure)
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [output, open])
+
+  const lines = output.replace(/\n+$/, "").split("\n").length
+  const more = open || clipped
+
+  return (
+    <>
+      <pre
+        ref={ref}
+        className={
+          "tool-output" + (open ? " full" : "") + (live ? " live" : "") + (!open && clipped ? " clipped" : "")
+        }
+      >
+        {output}
+      </pre>
+      {more && !live && (
+        <button type="button" className="tool-output-toggle" onClick={onToggle}>
+          {open ? <ChevronUp /> : <ChevronDown />}
+          {open ? t("Fold the output") : t("Show all output ({n} lines)", { n: lines })}
+        </button>
+      )}
+    </>
   )
 }
 

@@ -124,6 +124,9 @@ export default {
   "To background": "转后台",
   "Carry on in the background — the turn goes on without waiting for it": "转到后台继续跑——当前这一轮不再等它",
   "Stop this tool call": "停止这个工具调用",
+  // A tool's output, folded to its first lines.
+  "Show all output ({n} lines)": "展开全部输出（{n} 行）",
+  "Fold the output": "收起输出",
   "in the background": "后台运行",
   "{n} in the background": "{n} 个在后台运行",
   "Open to see them, or to stop one": "展开可以查看或停止",
