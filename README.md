@@ -6,7 +6,7 @@
 Claude Code, Codex and Kiro on your own server, from any browser or phone,
 with your own machines one command away.
 
-[![Version](https://img.shields.io/badge/version-0.4.0-black)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.6.0-black)](CHANGELOG.md)
 [![License: MIT](https://img.shields.io/badge/license-MIT-black)](LICENSE)
 [![Elixir](https://img.shields.io/badge/Elixir-Phoenix-4B275F)](mix.exs)
 [![React](https://img.shields.io/badge/React-Vite-149ECA)](frontend/)
@@ -14,7 +14,7 @@ with your own machines one command away.
 
 **English** · [简体中文](README.zh-CN.md)
 
-[Website](https://quanquan1996.github.io/loom) ·
+[Upstream](https://github.com/EthanLLL/loom) ·
 [Features](#features) ·
 [What's new vs upstream](#whats-new-in-this-fork) ·
 [Changelog](CHANGELOG.md) ·
@@ -32,8 +32,14 @@ itself: the `claude`, `codex` and `kiro-cli` CLIs do the work, with the logins
 you already have (Anthropic, Bedrock, OpenAI, Kiro).
 
 This repository is a fork of [EthanLLL/loom](https://github.com/EthanLLL/loom),
-branched at `cf1facd` (2026-10-28) and developed on its own since, with 140+
-commits on top. It does not track upstream.
+the Loom project, branched at `cf1facd` (2026-10-28). It stands 280+ commits
+past that point; most of them came by way of
+[quanquan1996/loom](https://github.com/quanquan1996/loom), another fork of
+Loom, and the rest are this repository's own: the interface in Chinese, eight
+designed themes, questions on the side (BTW), and sending a slow tool call to
+the background. Changes are still taken over from upstream now and then (the
+trash, for one), but not all of it: what Loom has that this fork does not is
+in the table's last row.
 
 ## Highlights
 
@@ -42,6 +48,9 @@ commits on top. It does not track upstream.
 - **Built for the phone.** A ChatGPT-style interface measured from its iOS
   app: swipeable Working cards, tap-to-answer suggested replies, one-tap copy,
   drafts that follow you between devices.
+- **In Chinese or English, in a look you pick.** Every menu and dialog in 中文
+  or English, and eight designed themes beside Loom's own look, each in light
+  and dark.
 - **Turns survive restarts.** Upgrade or restart Loom mid-turn; Claude Code
   and Kiro keep working and Loom picks them up again.
 - **Agents that work without you.** Scheduled tasks said in words, virtual
@@ -55,26 +64,31 @@ commits on top. It does not track upstream.
 
 ## What's new in this fork
 
-| Area | Upstream Loom | This fork |
+The Loom column is [EthanLLL/loom](https://github.com/EthanLLL/loom) as of
+2026-11-27 (`66144f4`).
+
+| Area | Loom (upstream) | This fork |
 | --- | --- | --- |
-| Agent backends | Claude Code, Codex | **+ Kiro CLI** (ACP), with Claude Code's MCP servers and skills carried over |
-| Model choice | Per backend | **Per session**, from the chat header; each turn labelled with the model that answered; fallback model on overload |
-| Restarts | Sessions restored from disk | **Turns in flight carry on** through a restart or crash and are taken back after it |
-| Interface | Dark theme | ChatGPT look, phone theme measured from ChatGPT iOS, glass header and composer, light/dark, text size per area |
-| Session list | One list | Recents, **Pinned**, **Working** (last hour, swipeable cards with a recap), resizable sidebar |
-| Projects | — | Sessions grouped around a **shared workspace and instructions**; a project page with Files and Sessions |
+| Model choice | Per session; provider profiles | Per session, from the chat header; each turn labelled with the model that answered; fallback model on overload |
+| Restarts | A restart waits until every session is idle | **Turns in flight carry on** through a restart or crash and are taken back after it |
+| Interface | Light, dark and Cool Night | ChatGPT look, phone theme measured from ChatGPT iOS, glass header and composer, light/dark, text size per area |
+| Language and themes | English | **中文 or English** (Settings → Language); **eight designed themes** beside the default, each in light and dark, all pixel art drawn for Loom |
+| While a turn runs | A message sent mid-turn joins the running turn | **Message queue** (out as the next turn, or Send now); **BTW**: ask a copy of the conversation on the side; a slow tool call sent **to the background**, or stopped, from its own row |
+| Sign-in | Passkey or password; authenticator codes and recovery codes; a login per device | Passkey, or the password and an **Allow from a device already signed in**; a login per device |
+| Session list | One list with groups; search; trash | Recents, **Pinned**, **Working** (last hour, swipeable cards with a recap), resizable sidebar; search; a trash that empties after 30 days |
+| Projects | Groups in the sidebar | Sessions grouped around a **shared workspace and instructions**; a project page with Files and Sessions |
 | Session kinds | Normal | **Incognito** (sandboxed, auto-deleted after 30 days), **Continue in new chat** (fork or read), classifier-stopped sessions set aside |
-| Composer | Text + attachments | **Suggested replies** (incl. several questions at once), drafts synced across devices, failed messages kept with resend, atomic attachment upload |
-| Copying | Select text | Tap inline code to copy; copy button under every message |
-| Scheduling | `/cron` | **Tasks page**, HTTP API, wall-clock times, tasks described in plain words |
+| Composer | Text + attachments, a draft per session | **Suggested replies** (incl. several questions at once), drafts synced across devices, failed messages kept with resend, a recent chat attached as a reference |
+| Scheduling | `/cron`, jobs made by agents | **Tasks page**, wall-clock times, tasks described in plain words |
 | Autonomy | — | **Virtual employees** (budget, KPIs, workstation on one device, shared boss profile), **Sleep / Dream** memory consolidation |
 | Notifications | Push when a turn ends | **The bell**: prioritised notices (0–10) posted by agents, each opening a session of its own with the full brief, where you ask and decide; Later and Done; plus your to-do list. Only the bell rings the phone; 0–1 can ring through silent mode (Bark) |
 | Meetings | — | **Meeting mode**: live transcript in the browser (mic + shared screen), hints every ~30 s, minutes at the end, hotwords the agent learns |
 | Home | — | **loom-home**: an MQTT broker in `loom-node` and a voice server for xiaozhi-protocol robots that control home devices by speech |
 | Housekeeping | — | `loom-tidy` / `loom-retitle`: retitle, archive, merge sessions, on a schedule |
-| Devices (`loom-node`) | macOS, Linux, WSL | **+ native Windows, + Android** (one APK, screen control), device icons, self-uninstall on removal, install-code brute-force lock |
+| Devices (`loom-node`) | macOS, Linux, WSL | **+ native Windows, + Android** (one APK, screen control), device icons, self-uninstall on removal, install-code brute-force lock; a device's own Claude Code, Codex and Kiro sessions listed and continued in Loom |
 | Browser | Desktop window | + a **phone-shaped** window and stream |
 | Deploy | `rel/deploy.sh` | **`rel/ship.sh`**: ships committed code only, never older than what is live, lists the commits and waits for `--yes` |
+| Only in Loom | **Apps** (repeated work as a program on a schedule), **Connect** (a Mac's screen from the Devices dialog), authenticator codes at sign-in, provider profiles, session groups, the Cool Night look | — |
 
 See the [changelog](CHANGELOG.md) for what came in which version.
 
@@ -108,8 +122,8 @@ See the [changelog](CHANGELOG.md) for what came in which version.
 - **Turns survive restarts.** A Claude Code or Kiro turn keeps running while
   Loom is down, even after a crash, and is picked up where it was. Only a
   Codex turn is waited for before a restart.
-- **Slash commands**: `/compact`, `/reload`, `/cron`, with a menu in the
-  composer.
+- **Slash commands**: `/compact`, `/reload`, `/cron`, `/btw`, with a menu in
+  the composer.
 
 ### Chat on a phone
 
@@ -121,18 +135,37 @@ See the [changelog](CHANGELOG.md) for what came in which version.
   through stays with a red "!" to resend. Attachments upload on send, all at
   once: the message goes whole or not at all.
 - **One-tap copy**: tap inline code, or the copy button under any message.
-- A ChatGPT look, glass header and composer, light and dark themes, text size
-  per area, an unread mark, and an iOS home-screen app that keeps clear of
-  iOS's top blur.
+- A ChatGPT look, glass header and composer, light and dark, text size per
+  area, an unread mark, and an iOS home-screen app that keeps clear of iOS's
+  top blur.
+
+### Language and themes
+
+- **中文 or English.** Settings → Language switches every menu, dialog,
+  tooltip and hint, per device; Chinese is the default. What an agent
+  writes, and what is sent to one, is untouched.
+- **Themes.** Settings → Theme offers Loom's own look and eight designed
+  ones — 山山兔, 蔚蓝 (Celeste), 以撒 (The Binding of Isaac), 星露谷物语
+  (Stardew Valley), 小丑牌 (Balatro), 我的世界 (Minecraft), 死亡细胞 (Dead
+  Cells) and 泰拉瑞亚 (Terraria) — each in light and dark. Every picture is
+  pixel art drawn for Loom; nothing is taken from a game's files. A theme is
+  its own set of files
+  ([frontend/tools/themes/README.md](frontend/tools/themes/README.md)),
+  fetched only when it is chosen.
 
 ### Organising sessions
 
 - **Projects**: sessions that share a workspace and instructions. A project
   opens a page with Files and Sessions tabs; sessions move in and out, and a
-  moved session is told about its project before its next message.
+  moved session is told about its project before its next message. Files in
+  the Files tab (Markdown, images, video, PDF, pages, tables, text) open in
+  place, and Move to project can make a new project on the spot.
 - **Pinned, Working, Recents.** Sessions used in the last hour sit in Working
   until marked Done; on a phone they are cards you swipe through, each with a
-  recap and the start of the last reply.
+  recap and the start of the last reply. Each row shows which agent the
+  session runs on.
+- **Search**: the magnifier beside the bell, or ⌘K / Ctrl+K, finds chats by
+  title and by what was said in them, archived ones included.
 - **Incognito chats** run sandboxed (`bwrap`: read everything, write only
   their own workspace), stay out of Recents, memory and projects, and are
   deleted 30 days after their last message unless kept or pinned.
@@ -140,6 +173,9 @@ See the [changelog](CHANGELOG.md) for what came in which version.
   having the new one read it, on the same backend or another.
 - **Reference a chat**: the composer's + attaches a recent chat; the agent
   reads it only if the request needs it.
+- **Send a message into another session**: a session's `…` menu → **Send a
+  message…** writes into it without opening it, and an agent can do the same
+  once you agree. It waits for that session's turn to end.
 - **Share as an image**: pick the exchanges to show and get one long image
   (no tool calls), to share, save or copy.
 - **Titles that keep up**: a session is retitled from its first message to
@@ -147,6 +183,8 @@ See the [changelog](CHANGELOG.md) for what came in which version.
 - **Tidy**: the `loom-tidy` and `loom-retitle` skills retitle, archive and
   merge sessions in one go, as a daily task if you like. Archived sessions
   are in Settings.
+- **Trash**: a deleted session stays in the trash for 30 days and can be put
+  back.
 - **Handoff**: an agent that finds a matter belongs in its own conversation
   can, once you agree, open one in Recents with a brief.
 
@@ -167,15 +205,15 @@ See the [changelog](CHANGELOG.md) for what came in which version.
   proposes changes outside the memory directory. The memory is a git
   repository, so a night can be undone.
 - **The bell.** Agents post notices with a priority from 0 to 10 and a
-  brief. Each notice opens a session of its own: ask there and decide, and
-  the decision goes back to the session that asked. Later puts it off, Done
-  clears it. Your to-dos sit beside them.
+  brief. Each notice opens a session of its own: ask there and decide; its
+  agent carries out what you decided and tells the employee or task that
+  asked. Later puts it off, Done clears it. Your to-dos sit beside them.
 - **Safety classifier stops** are handled: a flagged session is set aside and
   can be continued in a fresh one.
 
 ### Meetings
 
-- **Meeting mode** from a chat's `…` menu: listens to your microphone and the
+- **Meeting mode** from a chat's header (its `…` menu on a phone): listens to your microphone and the
   shared screen's audio, transcribes in the browser (sherpa-onnx, Chinese and
   English, speakers told apart), and gives the chat's agent a batch about every
   30 seconds for live hints. End, ten quiet minutes or a closed page brings the
@@ -219,10 +257,12 @@ phone, and agents in any session can work on that machine as you.
   `irm … | iex` on Windows. A per-user service reconnects after sleep and
   reboot; no administrator needed.
 - **Outbound only**: the device dials Loom, so it works behind NAT.
-- **Its sessions**: the Devices dialog lists the Claude Code and Codex
-  sessions on a Mac or Linux device — running ones first — shows their
-  latest turns, picks the one a described task belongs to, and continues any
-  of them in a new Loom session that works on the device.
+- **Its sessions**: **Device sessions** in the sidebar (or the Devices
+  dialog) lists the Claude Code, Codex and Kiro sessions on a Mac or Linux
+  device, and on the server itself — running ones first — shows their latest
+  turns, picks the one a described task belongs to, and continues any of
+  them in a new Loom session that works on the device. One that is not
+  running can be moved to that machine's trash from there.
 - **Safe defaults**: each device has its own token, stored only as a hash.
   Install codes last a day, and 20 wrong codes in 2 minutes void them all.
   Removing a device makes `loom-node` uninstall itself and delete its scratch
@@ -241,6 +281,10 @@ in once or pass a captcha.
 | --- | --- |
 | `browser` | Use the shared, logged-in Chromium |
 | `slides` | reveal.js decks in the canvas |
+| `cron` | Schedule, list and delete timed prompts |
+| `sessions` | Run tasks in parallel as new sessions in the sidebar |
+| `loom-cli` | Set up the host and add devices with `loomctl` |
+| `loom-nodes` (`node/SKILL.md`) | Work on your own devices through `loom-node` |
 | `loom-guide` | Answer questions about Loom from its own docs |
 | `loom-notify` | Post to the bell and the to-do list |
 | `loom-sessions` | Find and read an earlier session |
@@ -252,6 +296,9 @@ in once or pass a captcha.
 
 - Installable as a PWA. **Notifications** for the bell's important notices,
   on the lock screen too, with no account or push key of your own.
+- **Sign-in**: a passkey (Face ID, Touch ID, Windows Hello, Android's screen
+  lock), or the password and an Allow from a device already signed in. Each
+  device has a login of its own, listed in Settings → Sign-in.
 - **Vim-style keys** on desktop: `i` to type, `j`/`k` to scroll, Space as the
   leader, `?` for the list ([docs/keys.md](docs/keys.md)).
 
@@ -264,7 +311,7 @@ Requirements:
   `kiro-cli`
 
 ```sh
-git clone https://github.com/quanquan1996/loom && cd loom
+git clone https://github.com/ButterflyJuicer0/loom && cd loom
 mix setup && (cd frontend && pnpm install)
 
 mix phx.server             # backend on :4000
@@ -272,6 +319,8 @@ cd frontend && pnpm dev    # frontend on :5173, proxies /api and /socket
 ```
 
 Open <http://localhost:5173>. The password is `LOOM_PASSWORD` (`loom` in dev).
+Once one device is signed in, the next needs a passkey or an Allow from it
+([docs/deploy.md §7](docs/deploy.md#7-signing-in-and-getting-back-in)).
 
 For a server, see [docs/deploy.md](docs/deploy.md): one machine, Loom on
 loopback, Cloudflare Tunnel in front, systemd. Then
@@ -301,13 +350,17 @@ rel/ship.sh --frontend --yes   # frontend-only hot swap, no restart
   protocols, as measured
 - [docs/deploy.md](docs/deploy.md): deploying on one machine
 - [docs/keys.md](docs/keys.md): the keyboard
+- [frontend/tools/themes/README.md](frontend/tools/themes/README.md): how a
+  theme is put together
 - [home/README.md](home/README.md): loom-home, the MQTT home devices and voice server
 - [CHANGELOG.md](CHANGELOG.md): versions and what each added
 
 ## Acknowledgements
 
-Built on [EthanLLL/loom](https://github.com/EthanLLL/loom), which this fork
-started from.
+Built on [EthanLLL/loom](https://github.com/EthanLLL/loom), the Loom project
+this repository is a fork of, and on
+[quanquan1996/loom](https://github.com/quanquan1996/loom), where much of
+what was added since first appeared.
 
 ## License
 
