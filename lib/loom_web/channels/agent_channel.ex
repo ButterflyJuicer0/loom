@@ -108,6 +108,15 @@ defmodule LoomWeb.AgentChannel do
     end
   end
 
+  # The last turn taken back: the user's last message and what followed it.
+  # See `Loom.Agent.Session.withdraw/1`.
+  def handle_in("withdraw", _params, socket) do
+    case Agent.withdraw(socket.assigns.session_id) do
+      :ok -> {:reply, :ok, socket}
+      {:error, reason} -> {:reply, {:error, %{reason: reason_text(reason)}}, socket}
+    end
+  end
+
   def handle_in("drop_queued", %{"index" => index}, socket) when is_integer(index) do
     case Agent.drop_queued(socket.assigns.session_id, index) do
       :ok -> {:reply, :ok, socket}

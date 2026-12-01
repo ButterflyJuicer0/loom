@@ -296,6 +296,15 @@ defmodule Loom.Agent.Session do
   @doc "Session metadata without the transcript."
   def info(id), do: GenServer.call(via(id), :info)
 
+  @doc """
+  Take the last turn back: the user's last message and all that followed it
+  leave the transcript (kept in `withdrawn.jsonl`), and the agent carries on
+  as if it had never been sent. Between turns only, with nothing queued, and
+  on a backend that can (`Backend.withdraw/2`). A `:withdrawn` event tells
+  the clients which events to drop.
+  """
+  def withdraw(id), do: GenServer.call(via(id), :withdraw)
+
   @doc "The `seq` of the message that started the latest turn, or nil."
   def turn_seq(id), do: GenServer.call(via(id), :turn_seq)
 
@@ -996,6 +1005,26 @@ defmodule Loom.Agent.Session do
 
   def handle_call(:fork_spec, _from, state),
     do: {:reply, Backend.fork_spec(state.backend, state.handle), state}
+
+  def handle_call(:withdraw, _from, %{status: status} = state)
+      when status in [:starting, :running],
+      do: {:reply, {:error, "the turn is still running: stop it first"}, state}
+
+  def handle_call(:withdraw, _from, %{queue: [_ | _]} = state),
+    do: {:reply, {:error, "messages are waiting in the queue"}, state}
+
+  def handle_call(:withdraw, _from, %{handle: nil} = state),
+    do: {:reply, {:error, "the session has no conversation yet"}, state}
+
+  def handle_call(:withdraw, _from, state) do
+    with %{seq: from} = last <- Enum.find(state.transcript, &(&1.kind == :user)) || {:error, "nothing to take back"},
+         {:ok, handle} <- Backend.withdraw(state.backend, state.handle) do
+      {:reply, :ok, withdrawn(state, handle, last, from)}
+    else
+      {:error, :unsupported} -> {:reply, {:error, "this agent cannot take a turn back"}, state}
+      {:error, reason} -> {:reply, {:error, reason}, state}
+    end
+  end
 
   def handle_call(:turn_seq, _from, state),
     do: {:reply, Enum.find_value(state.transcript, &(&1.kind == :user && &1.seq)), state}
@@ -1701,6 +1730,31 @@ defmodule Loom.Agent.Session do
         context_tokens: payload[:context_tokens] || state.context_tokens,
         context_window: payload[:context_window] || state.context_window
     }
+  end
+
+  # The backend has already let the turn go; now the transcript. The log is
+  # rewritten under the session's open handle, so that is reopened on the new
+  # file before anything more is appended.
+  defp withdrawn(state, handle, last, from) do
+    state = cancel_release(%{state | handle: handle})
+    Store.close_logs(state.logs)
+    {:ok, _count} = Store.withdraw_events(state.id, from)
+    {:ok, logs} = Store.open_logs(state.id)
+    transcript = Enum.reject(state.transcript, &(&1.seq >= from))
+
+    reply =
+      Enum.find_value(transcript, 0, fn event -> event.kind in @replies && event.seq end)
+
+    text = if is_binary(last.payload[:text]), do: String.slice(last.payload.text, 0, 200), else: ""
+
+    state =
+      %{state | logs: logs, transcript: transcript, reply_seq: reply}
+      |> checkpoint()
+      |> emit(:withdrawn, %{from_seq: from, to_seq: state.seq, text: text})
+
+    persist_meta(state)
+    announce(state)
+    state
   end
 
   # ── Events ──────────────────────────────────────────────────────────────

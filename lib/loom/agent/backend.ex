@@ -306,6 +306,14 @@ defmodule Loom.Agent.Backend do
   """
   @callback busy?(handle) :: boolean()
 
+  @doc """
+  Take the last turn back: from the user's last message on, the conversation
+  goes on as if it had never been sent. Only called between turns. The handle
+  that comes back has let its process go; the next spawn starts from the
+  conversation as it stood before that message. Claude Code only.
+  """
+  @callback withdraw(handle) :: {:ok, handle} | {:error, term()}
+
   @optional_callbacks detach: 1,
                       adopt: 1,
                       checkpoint: 1,
@@ -315,7 +323,8 @@ defmodule Loom.Agent.Backend do
                       fork_spec: 1,
                       background: 2,
                       stop_task: 2,
-                      busy?: 1
+                      busy?: 1,
+                      withdraw: 1
 
   @doc """
   The thinking levels a backend takes, lowest first; empty for one that has
@@ -367,6 +376,15 @@ defmodule Loom.Agent.Backend do
 
   @doc "`stop_task/2`, for a backend that has it; `{:error, :unsupported}` otherwise."
   def stop_task(kind, handle, task_id), do: optional(kind, :stop_task, [handle, task_id])
+
+  @doc "`withdraw/1`, for a backend that has it; `{:error, :unsupported}` otherwise."
+  def withdraw(kind, handle), do: optional(kind, :withdraw, [handle])
+
+  @doc "Whether a session on `kind` can take its last turn back (`withdraw/1`)."
+  def withdrawable?(kind) do
+    module = impl(kind)
+    Code.ensure_loaded?(module) and function_exported?(module, :withdraw, 1)
+  end
 
   @doc "`busy?/1`, for a backend that has it; false otherwise."
   def busy?(_kind, nil), do: false

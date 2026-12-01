@@ -85,6 +85,8 @@ defmodule Loom.BackendStub do
   end
 
   @impl GenServer
+  def handle_call(:notify_pid, _from, state), do: {:reply, state.notify, state}
+
   def handle_call(:fail_next_turn, _from, state), do: {:reply, :ok, %{state | fail_turn: true}}
 
   def handle_call(:fail_next_resume, _from, state),
@@ -176,6 +178,12 @@ defmodule Loom.BackendStub do
       :ok -> {:ok, handle}
       {:error, reason} -> {:error, reason}
     end
+  end
+
+  @impl Loom.Agent.Backend
+  def withdraw(handle) do
+    send(GenServer.call(__MODULE__, :notify_pid), {:stub_withdraw, handle})
+    {:ok, Map.update(handle, :withdrawn, 1, &(&1 + 1))}
   end
 
   @impl Loom.Agent.Backend

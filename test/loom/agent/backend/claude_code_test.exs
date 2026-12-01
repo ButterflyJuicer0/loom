@@ -931,6 +931,97 @@ defmodule Loom.Agent.Backend.ClaudeCodeTest do
     end
   end
 
+  describe "taking the last turn back" do
+    defp entry(type, uuid, parent, content, extra \\ %{}) do
+      Map.merge(
+        %{"type" => type, "uuid" => uuid, "parentUuid" => parent, "message" => %{"content" => content}},
+        extra
+      )
+    end
+
+    # Two turns, the second with a tool call; then a task's notice, which
+    # Claude Code writes as a user entry of its own.
+    defp two_turns do
+      [
+        %{"type" => "queue-operation"},
+        entry("user", "u1", nil, "remember APPLE"),
+        entry("assistant", "a1", "u1", [%{"type" => "text", "text" => "OK"}]),
+        entry("attachment", "x1", "a1", nil),
+        entry("user", "u2", "x1", [%{"type" => "text", "text" => "remember BANANA"}]),
+        entry("assistant", "a2", "u2", [%{"type" => "tool_use", "id" => "t"}]),
+        entry("user", "r2", "a2", [%{"type" => "tool_result", "tool_use_id" => "t"}]),
+        entry("user", "m2", "r2", "<task-notification>done</task-notification>"),
+        entry("user", "s2", "m2", "summary", %{"isCompactSummary" => true}),
+        entry("assistant", "a3", "s2", [%{"type" => "text", "text" => "OK"}])
+      ]
+    end
+
+    test "the cut is the parent of the user's last message" do
+      assert ClaudeCode.last_prompt_parent(two_turns()) == "x1"
+      assert ClaudeCode.last_prompt_parent(Enum.take(two_turns(), 3)) == nil
+      assert ClaudeCode.last_prompt_parent([%{"type" => "summary"}]) == :none
+    end
+
+    @tag :tmp_dir
+    test "the next spawn forks the conversation cut there, under a new id", %{tmp_dir: dir} do
+      cli = Path.join(dir, "claude")
+
+      File.write!(cli, """
+      #!/bin/sh
+      echo "$*" >> "#{dir}/args"
+      echo '{"type":"system","subtype":"init","session_id":"'$(echo "$*" | sed 's/.*--session-id \\([^ ]*\\).*/\\1/')'"}'
+      read line
+      sleep 5
+      """)
+
+      File.chmod!(cli, 0o755)
+      record = Path.join([dir, "cc", "projects", "-somewhere"])
+      File.mkdir_p!(record)
+
+      File.write!(
+        Path.join(record, @session_id <> ".jsonl"),
+        Enum.map_join(two_turns(), "\n", &Jason.encode!/1)
+      )
+
+      previous_env = System.get_env("CLAUDE_CONFIG_DIR")
+      System.put_env("CLAUDE_CONFIG_DIR", Path.join(dir, "cc"))
+      previous = Application.get_env(:loom, Loom.Agent, [])
+
+      Application.put_env(
+        :loom,
+        Loom.Agent,
+        previous |> Keyword.put(:claude_cli, cli) |> Keyword.put(:data_dir, dir)
+      )
+
+      on_exit(fn ->
+        Application.put_env(:loom, Loom.Agent, previous)
+
+        if previous_env,
+          do: System.put_env("CLAUDE_CONFIG_DIR", previous_env),
+          else: System.delete_env("CLAUDE_CONFIG_DIR")
+      end)
+
+      {:ok, handle} = ClaudeCode.resume("a_1", %{cc_session_id: @session_id, cc_started: true})
+      {:ok, handle} = ClaudeCode.withdraw(handle)
+      new = handle.session_id
+      refute new == @session_id
+
+      saved = ClaudeCode.persist(handle)
+      assert %{cc_fork_from: @session_id, cc_resume_at: "x1", cc_started: false} = saved
+
+      # Taken back twice before saying anything: the cut moves a turn earlier.
+      assert {:ok, again} = ClaudeCode.withdraw(handle)
+      assert %{cc_fork_from: nil, cc_resume_at: nil} = ClaudeCode.persist(again)
+
+      {:ok, handle} = ClaudeCode.run_turn(handle, "the right one")
+      handle = pump(handle, fn h -> h.booting == nil end)
+      [first | _] = dir |> Path.join("args") |> File.read!() |> String.split("\n", trim: true)
+      assert first =~ "--resume #{@session_id} --resume-session-at x1 --fork-session --session-id #{new}"
+      assert %{cc_fork_from: nil, cc_resume_at: nil, cc_started: true} = ClaudeCode.persist(handle)
+      ClaudeCode.stop(handle)
+    end
+  end
+
   describe "killing a process tree" do
     @tag :tmp_dir
     test "descendants are killed, not orphaned" do
