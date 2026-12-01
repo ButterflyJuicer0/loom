@@ -18,6 +18,12 @@ defmodule Loom.OneShot do
   only some models (a Bedrock proxy that maps just opus, say), and there
   `haiku` is refused: then the call is made once more with no `--model`, so
   the CLI's own default answers, slower but answered.
+
+  Stdin is `/dev/null`. A port leaves the child's stdin an open pipe that
+  never ends, and `claude -p` waits three seconds for a prompt on it ("no
+  stdin data received in 3s" in the service log) before going on with the
+  one in its arguments: five and a half seconds a call instead of two and a
+  half (measured).
   """
 
   @doc "The model's reply to `text` under `system`: `{:ok, reply}` or `{:error, reason}`."
@@ -46,8 +52,8 @@ defmodule Loom.OneShot do
 
   defp ask(system, text, model) do
     with {:ok, exe} <- executable(),
-         {out, 0} <-
-           System.cmd(exe, args(system, text, model), cd: System.tmp_dir!(), env: env()),
+         {cmd, argv} = command(exe, args(system, text, model)),
+         {out, 0} <- System.cmd(cmd, argv, cd: System.tmp_dir!(), env: env()),
          {:ok, %{"result" => reply} = answer} when is_binary(reply) <- Jason.decode(out),
          false <- answer["is_error"] == true do
       {:ok, reply}
@@ -78,6 +84,11 @@ defmodule Loom.OneShot do
         text
       ]
   end
+
+  # `exe args…` with stdin from /dev/null, through `sh` since `System.cmd`
+  # cannot close a port's stdin. `exec` keeps it the one process.
+  @doc false
+  def command(exe, args), do: {"/bin/sh", ["-c", ~s(exec "$0" "$@" </dev/null), exe | args]}
 
   defp executable do
     configured = Application.get_env(:loom, Loom.Agent, [])[:claude_cli] || "claude"

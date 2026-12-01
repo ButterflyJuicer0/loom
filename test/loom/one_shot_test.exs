@@ -35,4 +35,20 @@ defmodule Loom.OneShotTest do
     File.write!(Path.join(dir, "settings.json"), "not json")
     assert is_list(Loom.OneShot.env())
   end
+
+  test "the CLI's stdin is closed, so it does not wait on it" do
+    # `cat` on an open, never-ending pipe would not return.
+    task =
+      Task.async(fn ->
+        {cmd, argv} = Loom.OneShot.command("cat", [])
+        System.cmd(cmd, argv)
+      end)
+
+    assert {"", 0} = Task.await(task, 2_000)
+  end
+
+  test "arguments reach the CLI as they are" do
+    {cmd, argv} = Loom.OneShot.command("printf", ["%s|", "-- a b", "$HOME", "x\"y"])
+    assert {~s(-- a b|$HOME|x"y|), 0} = System.cmd(cmd, argv)
+  end
 end
