@@ -944,6 +944,13 @@ html[data-style="deadcells"][data-theme] .group-steps .tool {
   border-radius: 2px;
 }
 
+/* A single call's card, by day: on the page's paper. Left on the wall's
+   maroon (Loom's raised surface is the sidebar's) its name and summary, inks
+   chosen for paper, could not be read. By night the wall is dark and they can. */
+html[data-style="deadcells"][data-theme="light"] .tool:not(.group) {
+  background: var(--dc-panel);
+}
+
 html[data-style="deadcells"][data-theme] .tool:not(.group) .tool-name {
   color: var(--dc-survival);
 }
