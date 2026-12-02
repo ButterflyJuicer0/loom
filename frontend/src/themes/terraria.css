@@ -1509,7 +1509,7 @@ html[data-style="terraria"][data-theme] .reply.on {
 
 /* ── Buttons: the menu's ──────────────────────────────────────────────── */
 
-html[data-style="terraria"][data-theme] :is(.text-btn, .login-btn, .replies-send, .dial-btn, .bell-btn:not(.icon-btn), .emp-pill, .emp-new, .new-chat, .new-chat-more, .queue-steer, .search-cancel, .settings-back, .sleep-now, .share-go, .share-cancel) {
+html[data-style="terraria"][data-theme] :is(.text-btn, .login-btn, .replies-send, .dial-btn, .bell-btn:not(.icon-btn), .emp-pill, .emp-new, .new-chat, .new-chat-more, .queue-steer, .tool-stop, .search-cancel, .settings-back, .sleep-now, .share-go, .share-cancel) {
   border: 8px solid transparent;
   border-image: url("./art/terraria-button.svg") 4 / 8px stretch;
   border-radius: 0;
@@ -1524,11 +1524,11 @@ html[data-style="terraria"][data-theme] :is(.text-btn, .login-btn, .replies-send
   transition: none;
 }
 
-html[data-style="terraria"][data-theme] :is(.text-btn, .replies-send, .bell-btn:not(.icon-btn), .emp-pill, .emp-new, .queue-steer, .search-cancel, .settings-back, .sleep-now, .share-go, .share-cancel) {
+html[data-style="terraria"][data-theme] :is(.text-btn, .replies-send, .bell-btn:not(.icon-btn), .emp-pill, .emp-new, .queue-steer, .tool-stop, .search-cancel, .settings-back, .sleep-now, .share-go, .share-cancel) {
   padding: 0 8px;
 }
 
-html[data-style="terraria"][data-theme] :is(.text-btn, .login-btn, .replies-send, .dial-btn, .bell-btn:not(.icon-btn), .emp-pill, .emp-new, .new-chat, .new-chat-more, .queue-steer, .search-cancel, .settings-back, .sleep-now, .share-go, .share-cancel):is(:hover, :focus-visible):not(:disabled) {
+html[data-style="terraria"][data-theme] :is(.text-btn, .login-btn, .replies-send, .dial-btn, .bell-btn:not(.icon-btn), .emp-pill, .emp-new, .new-chat, .new-chat-more, .queue-steer, .tool-stop, .search-cancel, .settings-back, .sleep-now, .share-go, .share-cancel):is(:hover, :focus-visible):not(:disabled) {
   border-image-source: url("./art/terraria-button-hover.svg");
   background-color: #5a6cb0;
   color: var(--tr-yellow);
@@ -2308,4 +2308,34 @@ html[data-style="terraria"][data-theme="light"]:root:root {
   html[data-style="terraria"][data-theme] :is(.nav-item, .option, .reply) {
     transition: none;
   }
+}
+
+/* A call in the background: a slot like the tools' beside it, its words in
+   the state's colour — running in the gold of an item in hand. Stopping one
+   is the same button as "To background". */
+html[data-style="terraria"][data-theme] .tool-bg {
+  min-height: 24px;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  padding: 0 7px;
+  border: 2px solid var(--tr-slot-line);
+  border-radius: 5px;
+  background: var(--tr-option);
+  color: var(--tr-ink-dim);
+}
+
+html[data-style="terraria"][data-theme] .tool-bg.running { color: var(--tr-gold); }
+html[data-style="terraria"][data-theme] .tool-bg.completed { color: #7cff6b; }
+html[data-style="terraria"][data-theme] .tool-bg.failed { color: #ff6b6b; }
+
+html[data-style="terraria"][data-theme] .tool-stop {
+  width: 28px;
+  height: 26px;
+  padding: 0;
+}
+
+/* The red square on it, whatever colour the button gives its words. */
+html[data-style="terraria"][data-theme] .tool-task > .tool-stop svg {
+  color: #ff6b6b;
 }

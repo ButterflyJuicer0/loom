@@ -1570,7 +1570,7 @@ html[data-style="balatro"][data-theme] .queue-panel.parked {
   border-image-source: var(--f-bad);
 }
 
-html[data-style="balatro"][data-theme] .queue-steer {
+html[data-style="balatro"][data-theme] :is(.queue-steer, .tool-stop) {
   padding: 1px 9px;
   border: 1px solid transparent;
   border-image: var(--f-pill-blue) var(--n2);
@@ -2491,4 +2491,29 @@ html[data-style="balatro"][data-theme] :is(.tool, .thinking, .working[role="stat
   html[data-style="balatro"][data-theme] .sidebar .session {
     transition: none;
   }
+}
+
+/* A call in the background: a pill like the tools' beside it, as the game
+   prints its labels — blue while it runs, red when it failed, the dark one
+   otherwise. Stopping one is a red pill beside the blue "To background". */
+html[data-style="balatro"][data-theme] .tool-bg {
+  padding: 1px 7px;
+  border: 1px solid transparent;
+  border-image: var(--f-pill-dark) var(--n2);
+  border-radius: 0;
+  background: none;
+  color: #ffffff;
+  font-weight: 700;
+}
+
+html[data-style="balatro"][data-theme] .tool-bg.running { border-image-source: var(--f-pill-blue); color: #ffffff; }
+html[data-style="balatro"][data-theme] .tool-bg.completed { color: var(--b-green); }
+html[data-style="balatro"][data-theme] .tool-bg.failed { border-image-source: var(--f-pill-red); color: #ffffff; }
+
+html[data-style="balatro"][data-theme] .tool-stop {
+  width: 28px;
+  height: 24px;
+  padding: 0;
+  border-image-source: var(--f-pill-red);
+  color: #ffffff;
 }

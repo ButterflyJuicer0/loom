@@ -1475,14 +1475,14 @@ html[data-style="deadcells"][data-theme] .error {
   color: var(--dc-brutality);
 }
 
-html[data-style="deadcells"][data-theme] .queue-steer {
+html[data-style="deadcells"][data-theme] :is(.queue-steer, .tool-stop) {
   border: 0;
   border-radius: 3px;
   background: var(--dc-plate-hi);
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--dc-rule) 70%, transparent);
 }
 
-html[data-style="deadcells"][data-theme] .queue-steer:hover {
+html[data-style="deadcells"][data-theme] :is(.queue-steer, .tool-stop):hover {
   box-shadow: inset 0 0 0 1px var(--dc-cyan-hi);
 }
 
@@ -1984,4 +1984,31 @@ html[data-style="deadcells"][data-theme] .bell-dot {
   html[data-style="deadcells"][data-theme] .loading::before {
     animation: none;
   }
+}
+
+/* A call in the background: a well like the tools' beside it, its words in
+   the colour of a scroll — tactics' cyan running, survival's green done,
+   brutality's red failed. Stopping one is the same plate as "To background". */
+html[data-style="deadcells"][data-theme] .tool-bg {
+  padding: 0 7px;
+  border: 0;
+  border-radius: 3px;
+  background: var(--dc-well);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 45%, transparent);
+  color: color-mix(in srgb, var(--foreground) 80%, transparent);
+}
+
+html[data-style="deadcells"][data-theme] .tool-bg.running { color: var(--dc-cyan); }
+html[data-style="deadcells"][data-theme] .tool-bg.completed { color: var(--dc-survival); }
+html[data-style="deadcells"][data-theme] .tool-bg.failed { color: var(--dc-brutality); }
+
+html[data-style="deadcells"][data-theme] .tool-stop {
+  width: 26px;
+  height: 24px;
+  padding: 0;
+}
+
+/* The red square on it, whatever colour the button gives its words. */
+html[data-style="deadcells"][data-theme] .tool-task > .tool-stop svg {
+  color: var(--dc-brutality);
 }

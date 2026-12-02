@@ -836,6 +836,72 @@ html[data-style="minecraft"][data-theme] .tool.group > .tool-head > .tool-name {
   text-shadow: 1px 1px 0 #3f3f00;
 }
 
+/* A call sent on to the background: where it is, in the chat's own colours
+   on a black square, as the game writes a line of status. Stopping one is a
+   small stone button with the red square on it. */
+html[data-style="minecraft"][data-theme] .tool-bg {
+  padding: 0 6px;
+  border: 2px solid #000000;
+  border-radius: 0;
+  background: #000000;
+  color: #aaaaaa;
+  font-size: 12px;
+  line-height: 16px;
+  text-shadow: 1px 1px 0 #2a2a2a;
+}
+
+html[data-style="minecraft"][data-theme] .tool-bg.running {
+  border-color: #000000;
+  color: #55ffff;
+  text-shadow: 1px 1px 0 #153f3f;
+}
+
+html[data-style="minecraft"][data-theme] .tool-bg.completed {
+  color: #55ff55;
+  text-shadow: 1px 1px 0 #153f15;
+}
+
+html[data-style="minecraft"][data-theme] .tool-bg.failed {
+  border-color: #000000;
+  color: #ff5555;
+  text-shadow: 1px 1px 0 #3f1515;
+}
+
+html[data-style="minecraft"][data-theme] .tool-elapsed {
+  color: var(--fg-dim);
+}
+
+html[data-style="minecraft"][data-theme] .tool-stop {
+  width: 24px;
+  height: 22px;
+  padding: 0;
+  border: solid transparent;
+  border-width: 2px 2px 4px;
+  border-image: var(--mc-button) 2 2 3 2 / 2px 2px 4px 2px stretch;
+  border-radius: 0;
+  background: var(--mc-stone) 0 0 / 32px 32px #6f6f6f;
+  color: #ff5555;
+}
+
+html[data-style="minecraft"][data-theme] .tool-stop svg {
+  width: 8px;
+  height: 8px;
+  filter: drop-shadow(1px 1px 0 #3f1515);
+}
+
+html[data-style="minecraft"][data-theme] .tool-stop:is(:hover, :focus-visible):not(:disabled) {
+  border-image-source: var(--mc-button-hover);
+  color: #ff5555;
+  outline: 0;
+}
+
+html[data-style="minecraft"][data-theme] .tool-stop:disabled {
+  border-image-source: var(--mc-button-off);
+  background: var(--mc-stone-off) 0 0 / 32px 32px #2c2c2c;
+  color: #a0a0a0;
+  opacity: 1;
+}
+
 /* An item for each tool (`data-tool`): a pickaxe unless it is one of these. */
 html[data-style="minecraft"][data-theme] [data-tool] {
   --mc-item: url("./art/minecraft-pickaxe.svg");
@@ -2105,5 +2171,34 @@ html[data-style="minecraft"][data-theme] .dial-scrim {
 
   html[data-style="minecraft"][data-theme] .tool.group.running > .tool-head > .tool-state::before {
     transform: scaleX(0.5);
+  }
+}
+
+/* A folded block's row with a call in the background, on a narrow screen: the
+   arrow and the tick were pushed out past the toast's edge. The row closes
+   up, and if it is still too long the words give way, cut short, before the
+   arrow does. */
+html[data-style="minecraft"][data-theme] .tool.group > .tool-head > :is(.tool-name, .tool-bg) {
+  flex-shrink: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-width: 640px) {
+  html[data-style="minecraft"][data-theme] .tool.group > .tool-head {
+    gap: 6px;
+  }
+
+  /* With a call in the background the row says so in words: the candles,
+     only the toast's picture, make room for them. */
+  html[data-style="minecraft"][data-theme] .tool.group > .tool-head:has(> .tool-bg) > .tool-icon {
+    display: none;
+  }
+
+  /* The tools' chips get no room here anyway; their gap goes too. */
+  html[data-style="minecraft"][data-theme] .tool.group > .tool-head > .tool-summary {
+    display: none;
   }
 }
