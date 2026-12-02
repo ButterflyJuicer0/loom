@@ -2,8 +2,11 @@ import { useCallback, useEffect, useRef, useState } from "react"
 import type { Channel } from "phoenix"
 import { getSocket } from "./socket"
 import { t } from "./i18n"
-import { attachmentUrl, seedBlobUrl, uploadAgentFiles, whenCreated, whenMade, type BtwMessage } from "./api"
+import { attachmentUrl, seedBlobUrl, uploadAgentFiles, whenCreated, whenMade, type AgentFile, type BtwMessage } from "./api"
 import type { LocalFile } from "./useAttachments"
+
+/** A message taken back (`withdraw`), whole, as the server hands it back. */
+export type TakenBack = { text: string; files: AgentFile[] }
 import {
   addPending,
   dropPending,
@@ -92,7 +95,7 @@ function withUnsent(t: Transcript, id: string): Transcript {
 type Agent = {
   transcript: Transcript
   joinError: string | null
-  submit: (text: string, uploads?: LocalFile[], refs?: SessionRef[]) => void
+  submit: (text: string, uploads?: LocalFile[], refs?: SessionRef[], files?: AgentFile[]) => void
   // A message that did not get through: send it again, or let it go.
   resend: (clientMsgId: string) => void
   discard: (clientMsgId: string) => void
@@ -107,8 +110,10 @@ type Agent = {
   // One task, stopped. Likewise.
   stopTask: (taskId: string) => Promise<string | null>
   // The last turn taken back: the user's last message and what followed.
-  // Resolves to why not, or null; the server's `withdrawn` event does the rest.
-  withdraw: () => Promise<string | null>
+  // Resolves to why not, or to the message taken back (text and files, still
+  // on the server), for the composer; the server's `withdrawn` event does the
+  // rest of the transcript.
+  withdraw: () => Promise<{ error: string } | { message: TakenBack }>
   // The composer's draft as last written from any device, while this one has
   // the session open; a fresh object each time. See `useDraft`.
   draft: { id: string; text: string } | null
@@ -360,11 +365,13 @@ export function useAgent(
 
 
   const submit = useCallback(
-    (text: string, uploads: LocalFile[] = [], refs: SessionRef[] = []) => {
+    (text: string, uploads: LocalFile[] = [], refs: SessionRef[] = [], files: AgentFile[] = []) => {
       // Optimistic: the bubble appears now and is replaced by the
       // authoritative `:user` event, matched on `client_msg_id`. Without that
       // id the sender would see its own message twice.
-      const p: PendingMessage = { clientMsgId: newClientMsgId(), text, files: [], uploads, refs }
+      // `files` are already on the server (a message taken back, put in the
+      // composer again): sent by path, not uploaded twice.
+      const p: PendingMessage = { clientMsgId: newClientMsgId(), text, files, uploads, refs }
       setTranscript((t) => addPending(t, p))
       send(p)
     },
@@ -421,7 +428,21 @@ export function useAgent(
     [ask],
   )
   const stopTask = useCallback((taskId: string) => ask("stop_task", { task_id: taskId }), [ask])
-  const withdraw = useCallback(() => ask("withdraw", {}), [ask])
+  const withdraw = useCallback(
+    () =>
+      new Promise<{ error: string } | { message: TakenBack }>((resolve) => {
+        const channel = channelRef.current
+        if (!channel) return resolve({ error: t("not connected") })
+        channel
+          .push("withdraw", {})
+          .receive("ok", (resp: { message?: Partial<TakenBack> }) =>
+            resolve({ message: { text: resp?.message?.text ?? "", files: resp?.message?.files ?? [] } }),
+          )
+          .receive("error", (resp: { reason?: string }) => resolve({ error: resp?.reason ?? t("the server refused it") }))
+          .receive("timeout", () => resolve({ error: t("no answer — the connection may be weak") }))
+      }),
+    [],
+  )
 
   return { transcript, joinError, submit, resend, discard, interrupt, dropQueued, steerQueued, rename, background, stopTask, withdraw, draft }
 }

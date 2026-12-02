@@ -272,13 +272,32 @@ export function Chat({
   // it) would pull it back down just after `gg` or `k` scrolled it up.
   const items = useMemo(() => foldFinished(buildTimeline(transcript, t), busy), [transcript, busy])
   const replies = useMemo(() => (busy ? null : currentReplies(items)), [items, busy])
+  const [draft, setDraft] = useDraft(session.id, remoteDraft)
+  const attachments = useAttachments(session.id)
+  // Taken back, the message comes back to this composer, files and all, to be
+  // amended and sent again (or copied elsewhere) — unless something is being
+  // written there already, which it would overwrite.
+  const draftRef = useRef(draft)
+  draftRef.current = draft
+  const trayEmpty = attachments.items.length === 0
+  const trayEmptyRef = useRef(trayEmpty)
+  trayEmptyRef.current = trayEmpty
+  const { restore } = attachments
+  const takeBack = useCallback(async () => {
+    const r = await withdraw()
+    if ("error" in r) return r.error
+    if (draftRef.current.trim() === "" && trayEmptyRef.current) {
+      setDraft(r.message.text)
+      restore(r.message.files)
+    }
+    return null
+  }, [withdraw, setDraft, restore])
   const withdrawable = useMemo(() => {
     if (session.backend !== "claude_code" || busy || transcript.queue.length > 0) return null
     const last = [...items].reverse().find((i) => i.kind === "user")
     if (!last || last.kind !== "user" || last.pending || last.queued || !last.at) return null
-    return { key: last.key, withdraw }
-  }, [session.backend, busy, transcript.queue.length, items, withdraw])
-  const [draft, setDraft] = useDraft(session.id, remoteDraft)
+    return { key: last.key, withdraw: takeBack }
+  }, [session.backend, busy, transcript.queue.length, items, takeBack])
   const narrow = useNarrow()
   // "Share…": picking what of the conversation goes into a PDF (Share.tsx).
   const [sharing, setSharing] = useState(false)
@@ -300,7 +319,6 @@ export function Chat({
     [session.id, onOpenCanvas],
   )
 
-  const attachments = useAttachments(session.id)
   // Dropping is accepted anywhere in the conversation, not just on the
   // composer: by the time you have dragged a screenshot this far, aiming at a
   // 40-pixel target is the last thing you want to do.
@@ -311,7 +329,7 @@ export function Chat({
   useEffect(() => setRefs([]), [session.id])
 
   const send = (text: string) => {
-    submit(text, attachments.ready, refs)
+    submit(text, attachments.ready, refs, attachments.stored)
     attachments.clear()
     setRefs([])
     setDraft("")

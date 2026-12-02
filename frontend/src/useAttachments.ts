@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react"
-import { isThumbnail } from "./api"
+import { attachmentUrl, blobUrl, isThumbnail, type AgentFile } from "./api"
 import { shrinkImage } from "./shrink"
 
 /**
@@ -25,14 +25,21 @@ export type Attachment = LocalFile & {
   key: string
   // Still being scaled down; it can't be sent yet.
   preparing: boolean
+  // Already on the server: a message taken back, put in the composer again
+  // with its files. Sent by path, not uploaded again.
+  stored?: AgentFile
 }
 
 export type Attachments = {
   items: Attachment[]
-  /** What a submit carries: every file in the tray, ready. */
+  /** What a submit uploads: every file in the tray from this device, ready. */
   ready: LocalFile[]
+  /** What a submit sends by path: the tray's files already on the server. */
+  stored: AgentFile[]
   preparing: boolean
   add: (files: File[]) => void
+  /** Back in the tray, files the server already has (a message taken back). */
+  restore: (files: AgentFile[]) => void
   remove: (key: string) => void
   clear: () => void
 }
@@ -78,6 +85,31 @@ export function useAttachments(sessionId: string | null): Attachments {
     [sessionId, patch],
   )
 
+  const restore = useCallback(
+    (files: AgentFile[]) => {
+      if (!sessionId || files.length === 0) return
+      const rows: Attachment[] = files.map((file) => ({
+        key: `a${nextKey.current++}`,
+        name: file.name,
+        size: file.size,
+        type: file.content_type,
+        preview: null,
+        preparing: false,
+        stored: file,
+      }))
+      setItems((prev) => [...prev, ...rows])
+      // The thumbnail the bubble showed, from the server (cached by URL).
+      rows.forEach((row) => {
+        if (!isThumbnail(row.type)) return
+        void blobUrl(attachmentUrl(sessionId, row.stored!.path)).then(
+          (url) => patch(row.key, { preview: url }),
+          () => {},
+        )
+      })
+    },
+    [sessionId, patch],
+  )
+
   const remove = useCallback((key: string) => {
     setItems((prev) => prev.filter((item) => item.key !== key))
   }, [])
@@ -86,9 +118,11 @@ export function useAttachments(sessionId: string | null): Attachments {
 
   return {
     items,
-    ready: items.map(({ name, size, type, preview, blob }) => ({ name, size, type, preview, blob })),
+    ready: items.filter((item) => !item.stored).map(({ name, size, type, preview, blob }) => ({ name, size, type, preview, blob })),
+    stored: items.flatMap((item) => (item.stored ? [item.stored] : [])),
     preparing: items.some((item) => item.preparing),
     add,
+    restore,
     remove,
     clear,
   }
