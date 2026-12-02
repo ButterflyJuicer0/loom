@@ -1346,7 +1346,18 @@ html[data-style="minecraft"][data-theme] .composer {
   box-shadow: 0 -2px 0 color-mix(in srgb, var(--mc-plate-lo) 45%, transparent);
 }
 
-/* Ten hearts, ten shanks, the experience bar: as they sit over the hotbar. */
+/* Ten hearts, ten shanks, the experience bar: as they sit over the hotbar.
+   The hearts are the working day's energy and the shanks its food
+   (`--workday-*`, workday.ts), in half-icon steps: a row spent lies under
+   the full one, which is cut short — hearts from the right, shanks from the
+   left, each toward the middle as in the game. An icon is 9px on an 8px
+   stride, 18 on 16 here, so n halves show 8n + 2px of the row. */
+html[data-style="minecraft"][data-theme] .composer {
+  --mc-hud: min(100% - 28px, var(--measure));
+  --mc-hearts: calc(round(var(--workday-energy, 1) * 20, 1) * 8px + 2px);
+  --mc-food: calc(round(var(--workday-food, 1) * 20, 1) * 8px + 2px);
+}
+
 html[data-style="minecraft"][data-theme] .composer::before {
   content: "";
   position: absolute;
@@ -1359,12 +1370,28 @@ html[data-style="minecraft"][data-theme] .composer::before {
   margin-inline: auto;
   box-sizing: border-box;
   border-inline: 2px solid transparent;
+  padding-right: calc(var(--mc-hud) - 4px - var(--mc-hearts));
   background:
-    url("./art/minecraft-hearts.svg") left top / 162px 18px no-repeat,
-    url("./art/minecraft-hunger.svg") right top / 162px 18px no-repeat,
+    url("./art/minecraft-hearts.svg") left top / 162px 18px no-repeat padding-box content-box,
+    url("./art/minecraft-hearts-spent.svg") left top / 162px 18px no-repeat padding-box padding-box,
     linear-gradient(#081c11, #081c11) left bottom / 2px 10px no-repeat border-box,
     linear-gradient(#081c11, #081c11) right bottom / 2px 10px no-repeat border-box,
-    url("./art/minecraft-xp.svg") left bottom / 40px 10px repeat-x;
+    url("./art/minecraft-xp.svg") left bottom / 40px 10px repeat-x padding-box border-box;
+  pointer-events: none;
+}
+
+html[data-style="minecraft"][data-theme] .composer::after {
+  content: "";
+  position: absolute;
+  top: 6px;
+  right: calc((100% - var(--mc-hud)) / 2 + 2px);
+  width: 162px;
+  height: 18px;
+  box-sizing: border-box;
+  padding-left: calc(162px - var(--mc-food));
+  background:
+    url("./art/minecraft-hunger.svg") right top / 162px 18px no-repeat border-box content-box,
+    url("./art/minecraft-hunger-spent.svg") right top / 162px 18px no-repeat border-box border-box;
   pointer-events: none;
 }
 
@@ -1704,11 +1731,11 @@ html[data-style="minecraft"][data-theme] .kpi-fill {
   background: url("./art/minecraft-xp.svg") 0 0 / 40px 10px repeat-x #5c853b;
 }
 
-/* What it has spent: a heart before it. */
+/* What it has spent: a diamond before it, the game's money. */
 html[data-style="minecraft"][data-theme] .emp-spend > svg {
   width: 18px;
   height: 18px;
-  background: url("./art/minecraft-heart.svg") center / 18px 18px no-repeat;
+  background: url("./art/minecraft-diamond.svg") center / 18px 18px no-repeat;
 }
 
 html[data-style="minecraft"][data-theme] .emp-spend > svg > * {
