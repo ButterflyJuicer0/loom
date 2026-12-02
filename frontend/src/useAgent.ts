@@ -106,6 +106,9 @@ type Agent = {
   background: (toolUseId?: string) => Promise<string | null>
   // One task, stopped. Likewise.
   stopTask: (taskId: string) => Promise<string | null>
+  // The last turn taken back: the user's last message and what followed.
+  // Resolves to why not, or null; the server's `withdrawn` event does the rest.
+  withdraw: () => Promise<string | null>
   // The composer's draft as last written from any device, while this one has
   // the session open; a fresh object each time. See `useDraft`.
   draft: { id: string; text: string } | null
@@ -418,6 +421,7 @@ export function useAgent(
     [ask],
   )
   const stopTask = useCallback((taskId: string) => ask("stop_task", { task_id: taskId }), [ask])
+  const withdraw = useCallback(() => ask("withdraw", {}), [ask])
 
-  return { transcript, joinError, submit, resend, discard, interrupt, dropQueued, steerQueued, rename, background, stopTask, draft }
+  return { transcript, joinError, submit, resend, discard, interrupt, dropQueued, steerQueued, rename, background, stopTask, withdraw, draft }
 }

@@ -190,6 +190,9 @@ defmodule Loom.Agent.Backend.ClaudeCode do
       # the first spawn copies it under this session's own id, and every later
       # one resumes that copy. See `Loom.Agent.Carry`.
       fork_from: Backend.meta_get(meta, :cc_fork_from),
+      # With `fork_from`, where in it to cut (`--resume-session-at`): the
+      # message before a turn the user took back. See withdraw/1.
+      resume_at: Backend.meta_get(meta, :cc_resume_at),
       # Set while a spawn has not yet said `system/init`: how it was started and
       # what has been written to it since, newest first. Enough to start over
       # once if `--resume` turns out to have nothing to resume. See decode/2.
@@ -328,8 +331,8 @@ defmodule Loom.Agent.Backend.ClaudeCode do
   defp fork_session_args(%{started?: true, session_id: id}),
     do: ["--resume", id, "--fork-session", "--no-session-persistence"]
 
-  defp fork_session_args(%{fork_from: from}) when is_binary(from),
-    do: ["--resume", from, "--fork-session", "--no-session-persistence"]
+  defp fork_session_args(%{fork_from: from} = handle) when is_binary(from),
+    do: ["--resume", from] ++ resume_at_args(handle) ++ ["--fork-session", "--no-session-persistence"]
 
   defp fork_session_args(_handle), do: ["--no-session-persistence"]
 
@@ -360,11 +363,19 @@ defmodule Loom.Agent.Backend.ClaudeCode do
 
   # The very first turn names the conversation; every later one reattaches to
   # it. Passing both is rejected by the CLI.
-  defp session_args(%{started?: false, fork_from: from, session_id: id}) when is_binary(from),
-    do: ["--resume", from, "--fork-session", "--session-id", id]
+  defp session_args(%{started?: false, fork_from: from, session_id: id} = handle)
+       when is_binary(from),
+       do: ["--resume", from] ++ resume_at_args(handle) ++ ["--fork-session", "--session-id", id]
 
   defp session_args(%{started?: false, session_id: id}), do: ["--session-id", id]
   defp session_args(%{session_id: id}), do: ["--resume", id]
+
+  # A hidden flag of Claude Code's, which the Agent SDK uses to rewind:
+  # resumed, the conversation ends at that message. Measured on 2.1.317, with
+  # `--fork-session --session-id` and stream-json input: a fact told in the
+  # turn after the cut was not remembered.
+  defp resume_at_args(%{resume_at: at}) when is_binary(at), do: ["--resume-session-at", at]
+  defp resume_at_args(_handle), do: []
 
   # Headers written before `cc_started` existed say nothing, so ask Claude
   # Code's own store whether the conversation is there.
@@ -497,6 +508,117 @@ defmodule Loom.Agent.Backend.ClaudeCode do
     {:ok, %{teardown(handle) | cwd: cwd || default_cwd(), instructions: instructions}}
   end
 
+  # Taking the last turn back. Claude Code's own record of the conversation
+  # (`~/.claude/projects/<cwd>/<id>.jsonl`) is a chain of entries, each naming
+  # its parent; the user's last message is the last `user` entry that is a
+  # prompt, not a tool's result. The conversation goes on as a fork of this
+  # one cut at that message's parent, under a new id; this one is left on
+  # disk as it was. A first message taken back leaves nothing to fork: the
+  # conversation starts afresh.
+  @impl Backend
+  def withdraw(%{started?: false, fork_from: from} = handle) when is_binary(from),
+    # Not begun yet: the fork it is waiting to make is cut one turn earlier.
+    do: withdraw_in(handle, from)
+
+  def withdraw(%{started?: false}), do: {:error, "nothing has been said yet"}
+  def withdraw(handle), do: withdraw_in(handle, handle.session_id)
+
+  defp withdraw_in(handle, from) do
+    with {:ok, entries} <- record(handle.cwd, from, handle) do
+      case last_prompt_parent(entries) do
+        :none ->
+          {:error, "no message of the user's in Claude Code's record of this conversation"}
+
+        parent ->
+          handle = teardown(handle)
+          fresh = %{handle | session_id: uuid4(), started?: false, booting: nil}
+
+          {:ok,
+           case parent do
+             nil -> fresh |> Map.put(:fork_from, nil) |> Map.put(:resume_at, nil)
+             uuid -> fresh |> Map.put(:fork_from, from) |> Map.put(:resume_at, uuid)
+           end}
+      end
+    end
+  end
+
+  # A conversation not yet begun but forked from another, already cut: the
+  # cut point is where to read back from.
+  defp record(cwd, id, handle) do
+    path =
+      [Path.join(Loom.Agent.Sandbox.claude_project_dir(cwd), id <> ".jsonl")]
+      |> Enum.concat(Path.wildcard(Path.join([claude_home(), "projects", "*", id <> ".jsonl"])))
+      |> Enum.find(&File.regular?/1)
+
+    case path && File.read(path) do
+      nil ->
+        {:error, "Claude Code has no record of this conversation"}
+
+      {:ok, body} ->
+        entries =
+          body
+          |> String.split("\n", trim: true)
+          |> Enum.flat_map(fn line ->
+            case Jason.decode(line) do
+              {:ok, %{} = entry} -> [entry]
+              _ -> []
+            end
+          end)
+
+        {:ok, upto(entries, Map.get(handle, :resume_at), handle)}
+
+      {:error, reason} ->
+        {:error, "cannot read Claude Code's record: #{inspect(reason)}"}
+    end
+  end
+
+  # Not begun and already cut once: only what comes before the cut counts.
+  defp upto(entries, at, %{started?: false}) when is_binary(at) do
+    {before, rest} = Enum.split_while(entries, &(&1["uuid"] != at))
+    before ++ Enum.take(rest, 1)
+  end
+
+  defp upto(entries, _at, _handle), do: entries
+
+  @doc false
+  # The parent of the last entry the user wrote: nil when it was the first,
+  # `:none` when there is none. Public for its test.
+  def last_prompt_parent(entries) do
+    entries
+    |> Enum.reverse()
+    |> Enum.find_value(:none, fn entry -> if prompt?(entry), do: {:ok, entry["parentUuid"]} end)
+    |> case do
+      {:ok, parent} -> parent
+      :none -> :none
+    end
+  end
+
+  defp prompt?(%{"type" => "user", "message" => %{"content" => content}} = entry) do
+    not (entry["isMeta"] == true or entry["isCompactSummary"] == true or
+           entry["isSidechain"] == true) and typed?(content)
+  end
+
+  defp prompt?(_entry), do: false
+
+  # Typed, not a tool's result handed back, nor a note Claude Code adds itself.
+  defp typed?(text) when is_binary(text), do: not note?(text)
+
+  defp typed?(blocks) when is_list(blocks) do
+    not Enum.any?(blocks, &match?(%{"type" => "tool_result"}, &1)) and
+      Enum.any?(blocks, fn
+        %{"type" => "text", "text" => text} -> not note?(text)
+        %{"type" => "image"} -> true
+        _ -> false
+      end)
+  end
+
+  defp typed?(_content), do: false
+
+  defp note?(text),
+    do: String.starts_with?(String.trim_leading(text), ["<task-notification>", "<local-command", "<command-name>"])
+
+  defp claude_home, do: System.get_env("CLAUDE_CONFIG_DIR") || Path.expand("~/.claude")
+
   @impl Backend
   def persist(handle) do
     %{
@@ -504,6 +626,7 @@ defmodule Loom.Agent.Backend.ClaudeCode do
       cc_cwd: handle.cwd,
       cc_started: handle.started?,
       cc_fork_from: Map.get(handle, :fork_from),
+      cc_resume_at: Map.get(handle, :resume_at),
       cc_model: Map.get(handle, :model),
       cc_effort: Map.get(handle, :effort)
     }
@@ -662,7 +785,7 @@ defmodule Loom.Agent.Backend.ClaudeCode do
       "ClaudeCode: no conversation #{from} to fork; starting #{handle.session_id} empty"
     )
 
-    restart = %{handle | proc: nil, buffer: "", fork_from: nil}
+    restart = %{handle | proc: nil, buffer: "", fork_from: nil} |> Map.put(:resume_at, nil)
 
     case spawn_process(restart) do
       {:ok, fresh} ->
@@ -716,6 +839,7 @@ defmodule Loom.Agent.Backend.ClaudeCode do
         :fork_from,
         nil
       )
+      |> Map.put(:resume_at, nil)
 
     handle = Map.put(handle, :asked_model, message["model"])
 

@@ -800,6 +800,54 @@ defmodule Loom.Agent.SessionTest do
     end
   end
 
+  describe "taking the last turn back" do
+    test "the last message and what followed leave the transcript, kept aside" do
+      id = new_session()
+      Agent.submit(id, "first")
+      BackendStub.await_turn()
+      backend_sends(id, [{:event, :assistant_text, %{text: "one"}}])
+      finish_turn(id)
+      Agent.submit(id, "sent to the wrong session")
+      BackendStub.await_turn()
+      backend_sends(id, [{:event, :assistant_text, %{text: "two"}}])
+      finish_turn(id)
+
+      Phoenix.PubSub.subscribe(Loom.PubSub, "agent:" <> id)
+      assert :ok = Agent.withdraw(id)
+      assert_receive {:stub_withdraw, _handle}
+      assert_receive {:agent_event, ^id, %{kind: :withdrawn, payload: %{from_seq: from} = p}}
+      assert p.text == "sent to the wrong session"
+
+      texts = fn events -> for e <- events, e.kind != :withdrawn, t = e.payload[:text], is_binary(t), do: t end
+      on_disk = Store.read_events(id, 100)
+      assert "first" in texts.(on_disk) and "one" in texts.(on_disk)
+      refute "sent to the wrong session" in texts.(on_disk)
+      refute "two" in texts.(on_disk)
+      assert Enum.all?(on_disk, &(&1.kind == :withdrawn or &1.seq < from))
+
+      aside = File.read!(Path.join(Store.session_dir(id), "withdrawn.jsonl"))
+      assert aside =~ "sent to the wrong session" and aside =~ "two"
+
+      # The log is reopened on the rewritten file: what comes next lands in it.
+      Agent.submit(id, "the right one")
+      assert BackendStub.await_turn() =~ "the right one"
+      assert "the right one" in texts.(Store.read_events(id, 100))
+    end
+
+    test "not while a turn is running" do
+      id = new_session()
+      Agent.submit(id, "go")
+      BackendStub.await_turn()
+      assert {:error, _} = Agent.withdraw(id)
+      refute_received {:stub_withdraw, _}
+    end
+
+    test "nothing to take back before anything was said" do
+      id = new_session()
+      assert {:error, _} = Agent.withdraw(id)
+    end
+  end
+
   describe "usage" do
     test "comes from the backend's own report, latest wins" do
       # Context is a size, not a running total: each turn replaces it rather

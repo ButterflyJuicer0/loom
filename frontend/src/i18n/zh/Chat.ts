@@ -127,6 +127,12 @@ export default {
   // A tool's output, folded to its first lines.
   "Show all output ({n} lines)": "展开全部输出（{n} 行）",
   "Fold the output": "收起输出",
+  // The user's last message, taken back.
+  "Take this turn back": "撤回这一轮",
+  "Take this turn back?": "撤回这一轮？",
+  "This message and everything after it leave the conversation, and the agent forgets them. What it did to files is not undone.": "这条消息和之后的回复会从对话里去掉，代理也不再记得。它已经改动的文件不会还原。",
+  "Take back": "撤回",
+  "Taking back…": "撤回中…",
   "in the background": "后台运行",
   "{n} in the background": "{n} 个在后台运行",
   "Open to see them, or to stop one": "展开可以查看或停止",

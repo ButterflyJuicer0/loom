@@ -43,6 +43,7 @@ defmodule Loom.Agent.Store do
 
   @meta_file "meta.json"
   @events_file "events.jsonl"
+  @withdrawn_file "withdrawn.jsonl"
 
   # ── Layout ────────────────────────────────────────────────────────────────
 
@@ -326,6 +327,41 @@ defmodule Loom.Agent.Store do
   def close_logs(%{events: events}) do
     :file.close(events)
     :ok
+  end
+
+  @doc """
+  Take a session's events from `from_seq` on out of its transcript: the user
+  took that turn back. They are not lost but moved, as they were, to
+  `withdrawn.jsonl` beside it, and the transcript is rewritten without them
+  (to a temp file and renamed, like the header). The session's own log
+  handle points at the old file afterwards: close it first and open it again.
+  Returns how many events went.
+  """
+  def withdraw_events(id, from_seq) when is_integer(from_seq) do
+    dir = session_dir(id)
+    path = Path.join(dir, @events_file)
+
+    with {:ok, body} <- File.read(path) do
+      {gone, kept} =
+        body
+        |> String.split("\n", trim: true)
+        |> Enum.split_with(fn line ->
+          case Jason.decode(line) do
+            {:ok, %{"seq" => seq}} when is_integer(seq) -> seq >= from_seq
+            # A torn line: dropped on read anyway, and kept here as it was.
+            _ -> false
+          end
+        end)
+
+      if gone != [] do
+        File.write!(Path.join(dir, @withdrawn_file), Enum.map(gone, &[&1, "\n"]), [:append])
+        tmp = path <> ".tmp"
+        File.write!(tmp, Enum.map(kept, &[&1, "\n"]))
+        File.rename!(tmp, path)
+      end
+
+      {:ok, length(gone)}
+    end
   end
 
   @doc "Append one transcript event."
