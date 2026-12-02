@@ -179,7 +179,7 @@ const TaskActions = createContext<{
 
 // The last message of the user's, when it can be taken back (Claude Code, at
 // rest, nothing queued): its item's key, and how. See `WithdrawButton`.
-const Withdraw = createContext<{ key: string; withdraw: () => Promise<string | null> } | null>(null)
+const Withdraw = createContext<{ key: string; withdraw: () => Promise<string | null>; refills: boolean } | null>(null)
 
 // What a message that did not get through can do: be sent again, or let go.
 const Unsent = createContext<{ resend: (id: string) => void; discard: (id: string) => void }>({
@@ -292,12 +292,15 @@ export function Chat({
     }
     return null
   }, [withdraw, setDraft, restore])
+  // Whether the confirmation can promise it: a boolean, so typing does not
+  // re-render the button on every key.
+  const refills = draft.trim() === "" && trayEmpty
   const withdrawable = useMemo(() => {
     if (session.backend !== "claude_code" || busy || transcript.queue.length > 0) return null
     const last = [...items].reverse().find((i) => i.kind === "user")
     if (!last || last.kind !== "user" || last.pending || last.queued || !last.at) return null
-    return { key: last.key, withdraw: takeBack }
-  }, [session.backend, busy, transcript.queue.length, items, takeBack])
+    return { key: last.key, withdraw: takeBack, refills }
+  }, [session.backend, busy, transcript.queue.length, items, takeBack, refills])
   const narrow = useNarrow()
   // "Share…": picking what of the conversation goes into a PDF (Share.tsx).
   const [sharing, setSharing] = useState(false)
@@ -1647,7 +1650,7 @@ function WithdrawButton({ itemKey }: { itemKey: string }) {
       {asking && (
         <Confirm
           title={t("Take this turn back?")}
-          detail={t("This message and everything after it leave the conversation, and the agent forgets them. What it did to files is not undone.")}
+          detail={can.refills ? t("This message and everything after it leave the conversation, and the agent forgets them. What it did to files is not undone. The message goes back into the box below, with its files, to amend and send again.") : t("This message and everything after it leave the conversation, and the agent forgets them. What it did to files is not undone.")}
           action={t("Take back")}
           busyAction={t("Taking back…")}
           danger={false}

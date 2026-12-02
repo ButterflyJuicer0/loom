@@ -131,6 +131,7 @@ export default {
   "Take this turn back": "撤回这一轮",
   "Take this turn back?": "撤回这一轮？",
   "This message and everything after it leave the conversation, and the agent forgets them. What it did to files is not undone.": "这条消息和之后的回复会从对话里去掉，代理也不再记得。它已经改动的文件不会还原。",
+  "This message and everything after it leave the conversation, and the agent forgets them. What it did to files is not undone. The message goes back into the box below, with its files, to amend and send again.": "这条消息和之后的回复会从对话里去掉，代理也不再记得。它已经改动的文件不会还原。消息和附件会放回输入框，可以改了再发。",
   "Take back": "撤回",
   "Taking back…": "撤回中…",
   "in the background": "后台运行",
