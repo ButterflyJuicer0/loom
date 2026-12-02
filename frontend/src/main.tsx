@@ -6,6 +6,8 @@ import './tailwind.css'
 import App from './App.tsx'
 import { registerWorker } from './push'
 import { fitToKeyboard } from './viewport'
+// The working day as numbers a theme can draw (`--workday-*`).
+import './workday'
 
 fitToKeyboard()
 registerWorker()

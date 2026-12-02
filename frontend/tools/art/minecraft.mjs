@@ -119,6 +119,21 @@ writeSprite("minecraft-heart.svg", HEART, HEART_COLOURS)
   write("minecraft-hearts.svg", sprite(81, 9, hearts))
   write("minecraft-hunger.svg", sprite(81, 9, shanks))
 }
+// The same rows spent: each a black outline round the dark, where a heart or a
+// shank was. The full rows are drawn over them, cut short (minecraft.css).
+{
+  const spent = (colours, dark) => Object.fromEntries(Object.entries(colours).map(([k, c]) => [k, k === "K" ? c : dark(k)]))
+  const HEART_SPENT = spent(HEART_COLOURS, (k) => (k === "W" ? "#4a4a4a" : k === "D" ? "#262626" : "#363636"))
+  const SHANK_SPENT = spent(SHANK_COLOURS, (k) => (k === "S" || k === "w" ? "#4a4a4a" : k === "d" || k === "r" ? "#262626" : "#363636"))
+  let hearts = ""
+  let shanks = ""
+  for (let i = 0; i < 10; i++) {
+    hearts += pixels(HEART, HEART_SPENT, i * 8, 0)
+    shanks += pixels(SHANK, SHANK_SPENT, i * 8, 0)
+  }
+  write("minecraft-hearts-spent.svg", sprite(81, 9, hearts))
+  write("minecraft-hunger-spent.svg", sprite(81, 9, shanks))
+}
 
 // The experience bar, full: a tile of two of its segments.
 writeSprite(

@@ -178,7 +178,13 @@ Some features are told only in the skill that uses them and in
   tokens, plus pictures and motion of its own for every kind of component;
   in the game themes the line under a turn shows context usage as the
   game's gauge (energy bar, experience bar, hearts …) and each tool has its
-  own picture; motion stops under the system's "reduce motion". How: `settings.ts` puts the theme in
+  own picture; motion stops under the system's "reduce motion". In 我的世界
+  the hearts and shanks over the composer follow the working day by the
+  device's clock (9:00–17:30, lunch 12:00–13:00; `frontend/src/workday.ts`
+  sets `--workday-energy` / `--workday-food`): the hearts run down from 9:00
+  to one at 17:30, the shanks to one by noon, back to full over lunch, and
+  down to one again by 17:30; outside those hours both are full, every day
+  alike, and not configurable. Its budget line has a diamond. How: `settings.ts` puts the theme in
   `data-style` and light/dark in `data-theme` on `<html>`. **A theme is its
   own files and nothing else** (`frontend/tools/themes/README.md`): tokens
   `frontend/tools/themes/<id>.json` → `src/themes/<id>.tokens.css` and
