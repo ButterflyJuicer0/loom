@@ -957,6 +957,19 @@ html[data-style="deadcells"][data-theme] :is(.tool-output, .tool-input) {
   background: var(--dc-well);
 }
 
+/* More of the output, or less: the well's own last row, so it reads on
+   whatever the card is. Folded, the well stays whole under the dimmed lines. */
+html[data-style="deadcells"][data-theme] .tool-output-toggle {
+  border-top: 1px solid color-mix(in srgb, var(--dc-rule) 60%, transparent);
+  background: var(--dc-well);
+}
+
+html[data-style="deadcells"][data-theme] pre.tool-output.clipped {
+  --tool-out-ground: var(--dc-well);
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+
 /* ── At work ────────────────────────────────────────────────────────── */
 
 /* Thinking: the head of flame, flickering. */

@@ -191,6 +191,28 @@ html[data-style]:not([data-style="default"]) :is(.icon-btn, .session-del, .pane-
   border-radius: var(--r-xs);
 }
 
+/* A tool's folded output with more below it. In a designed theme the last
+   lines dim a line at a time rather than in one smooth fade: these are pixel
+   worlds. 9px is the output's top edge and padding. A theme whose output
+   stands on a ground of its own names it (`--tool-out-ground`) and takes the
+   mask off: the ground then stays whole, and the lines dim under a veil of
+   it. A browser that does not know `lh` keeps the smooth fade of Chat.css,
+   or on such a ground shows none: the line under the output still says
+   there is more. */
+html[data-style]:not([data-style="default"]) .tool-output.clipped {
+  position: relative;
+  -webkit-mask-image: linear-gradient(to bottom, #000 0 calc(9px + 4lh), rgb(0 0 0 / 68%) 0 calc(9px + 5lh), rgb(0 0 0 / 40%) 0 calc(9px + 6lh), rgb(0 0 0 / 18%) 0);
+  mask-image: linear-gradient(to bottom, #000 0 calc(9px + 4lh), rgb(0 0 0 / 68%) 0 calc(9px + 5lh), rgb(0 0 0 / 40%) 0 calc(9px + 6lh), rgb(0 0 0 / 18%) 0);
+}
+
+html[data-style]:not([data-style="default"]) .tool-output.clipped::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to bottom, transparent 0 calc(9px + 4lh), color-mix(in srgb, var(--tool-out-ground, transparent) 32%, transparent) 0 calc(9px + 5lh), color-mix(in srgb, var(--tool-out-ground, transparent) 60%, transparent) 0 calc(9px + 6lh), color-mix(in srgb, var(--tool-out-ground, transparent) 82%, transparent) 0);
+  pointer-events: none;
+}
+
 html[data-style]:not([data-style="default"]) :is(.segmented, .composer-btn, .new-chat, .new-chat-more, .jump-btn, .tag),
 html[data-style]:not([data-style="default"]) .segmented button {
   border-radius: var(--pill);

@@ -1203,6 +1203,25 @@ html[data-style="terraria"][data-theme] :is(.tool-output, .tool-input) {
   color: #dfe5ff;
 }
 
+/* More of the output, or less: a row under the well, lit like the head over
+   it, its words the yellow a menu's line turns. Folded, the well stays whole
+   under the dimmed lines. */
+html[data-style="terraria"][data-theme] .tool-output-toggle {
+  border-top: 0;
+  color: #c3caee;
+}
+
+html[data-style="terraria"][data-theme] .tool-output-toggle:hover {
+  background: rgb(255 255 255 / 9%);
+  color: var(--tr-yellow);
+}
+
+html[data-style="terraria"][data-theme] pre.tool-output.clipped {
+  --tool-out-ground: #1b2247;
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+
 html[data-style="terraria"][data-theme] .tool.failed {
   border-color: #ff4a5c;
 }

@@ -1130,6 +1130,25 @@ html[data-style="minecraft"][data-theme] :is(.tool-output, .tool-input) {
   color: #d8d8d8;
 }
 
+/* More of the output, or less: a row under the black, lit like the head
+   over it, its words the yellow a menu button turns. Folded, the black stays
+   whole under the dimmed lines. */
+html[data-style="minecraft"][data-theme] .tool-output-toggle {
+  border-top: 0;
+  color: #a0a0a0;
+}
+
+html[data-style="minecraft"][data-theme] .tool-output-toggle:hover {
+  background: rgb(255 255 255 / 8%);
+  color: #ffffa0;
+}
+
+html[data-style="minecraft"][data-theme] pre.tool-output.clipped {
+  --tool-out-ground: #000000;
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+
 html[data-style="minecraft"][data-theme] .tool.failed {
   border-color: #e00000;
 }

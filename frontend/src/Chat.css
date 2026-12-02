@@ -1846,7 +1846,7 @@ h3.md-h {
   }
 
   .bubble:hover > .msg-copy,
-  .user-turn:hover > .msg-copy,
+  .user-turn:hover > .user-actions > .msg-copy,
   .msg-copy:focus-visible {
     opacity: 1;
   }

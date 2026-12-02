@@ -1141,6 +1141,19 @@ html[data-style="stardew"][data-theme] :is(.tool-input, .tool-output) {
   color: var(--foreground);
 }
 
+/* More of the output, or less: its own last row, on the same paper under
+   the same rule. Folded, the paper stays whole under the dimmed lines. */
+html[data-style="stardew"][data-theme] .tool-output-toggle {
+  border-top: 2px solid var(--sv-shade);
+  background: color-mix(in srgb, var(--sv-shade) 22%, var(--sv-paper-lit));
+}
+
+html[data-style="stardew"][data-theme] pre.tool-output.clipped {
+  --tool-out-ground: color-mix(in srgb, var(--sv-shade) 22%, var(--sv-paper-lit));
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+
 /* ── Thinking, working, and the end of a turn ───────────────────────── */
 
 /* "…" over a head. */

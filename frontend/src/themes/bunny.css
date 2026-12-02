@@ -996,6 +996,19 @@ html[data-style="bunny"][data-theme] :is(.tool-input, .tool-output) {
   color: var(--foreground);
 }
 
+/* More of the output, or less: its own last row, on the same paper, past
+   the same stitching. Folded, the paper stays whole under the dimmed lines. */
+html[data-style="bunny"][data-theme] .tool-output-toggle {
+  border-top: 2px dashed var(--sb-paper-shade);
+  background: color-mix(in srgb, var(--sb-paper-shade) 28%, var(--sb-white));
+}
+
+html[data-style="bunny"][data-theme] pre.tool-output.clipped {
+  --tool-out-ground: color-mix(in srgb, var(--sb-paper-shade) 28%, var(--sb-white));
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+
 /* ── Thinking, working, and the end of a turn ───────────────────────── */
 
 /* Thinking: the rabbit's head, bobbing. */

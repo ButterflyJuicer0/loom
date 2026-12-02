@@ -1159,6 +1159,11 @@ html[data-style="isaac"][data-theme] :is(.tool-output, .tool-input) {
   border-top: 2px dotted color-mix(in srgb, var(--fg) 28%, transparent);
 }
 
+/* More of the output, or less: past the same dotted rule. */
+html[data-style="isaac"][data-theme] .tool-output-toggle {
+  border-top: 2px dotted color-mix(in srgb, var(--fg) 28%, transparent);
+}
+
 /* ── 8. States ──────────────────────────────────────────────────────── */
 
 /* Thinking: Isaac. */

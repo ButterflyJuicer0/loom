@@ -1279,6 +1279,16 @@ html[data-style="balatro"][data-theme] :is(.tool-input, .tool-output) {
   color: #d5dee1;
 }
 
+/* More of the output, or less: past the same rule, in the output's ink. */
+html[data-style="balatro"][data-theme] .tool-output-toggle {
+  border-top: 2px solid var(--b-panel);
+  color: color-mix(in srgb, #d5dee1 70%, transparent);
+}
+
+html[data-style="balatro"][data-theme] .tool-output-toggle:hover {
+  color: #ffffff;
+}
+
 /* Thinking: the Joker, rocking. */
 html[data-style="balatro"][data-theme] .thinking {
   align-items: center;
