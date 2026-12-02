@@ -109,10 +109,11 @@ defmodule LoomWeb.AgentChannel do
   end
 
   # The last turn taken back: the user's last message and what followed it.
-  # See `Loom.Agent.Session.withdraw/1`.
+  # See `Loom.Agent.Session.withdraw/1`. The reply carries the message taken
+  # back (`text`, `files`), to this client only: it puts it in its composer.
   def handle_in("withdraw", _params, socket) do
     case Agent.withdraw(socket.assigns.session_id) do
-      :ok -> {:reply, :ok, socket}
+      {:ok, message} -> {:reply, {:ok, %{message: message}}, socket}
       {:error, reason} -> {:reply, {:error, %{reason: reason_text(reason)}}, socket}
     end
   end

@@ -301,7 +301,9 @@ defmodule Loom.Agent.Session do
   leave the transcript (kept in `withdrawn.jsonl`), and the agent carries on
   as if it had never been sent. Between turns only, with nothing queued, and
   on a backend that can (`Backend.withdraw/2`). A `:withdrawn` event tells
-  the clients which events to drop.
+  the clients which events to drop. Returns `{:ok, message}`: the message
+  taken back, whole (`text`, `files`), for the one who took it back to put
+  in the composer again and send, amended, or elsewhere.
   """
   def withdraw(id), do: GenServer.call(via(id), :withdraw)
 
@@ -1019,7 +1021,7 @@ defmodule Loom.Agent.Session do
   def handle_call(:withdraw, _from, state) do
     with %{seq: from} = last <- Enum.find(state.transcript, &(&1.kind == :user)) || {:error, "nothing to take back"},
          {:ok, handle} <- Backend.withdraw(state.backend, state.handle) do
-      {:reply, :ok, withdrawn(state, handle, last, from)}
+      {:reply, {:ok, taken_back(last)}, withdrawn(state, handle, last, from)}
     else
       {:error, :unsupported} -> {:reply, {:error, "this agent cannot take a turn back"}, state}
       {:error, reason} -> {:reply, {:error, reason}, state}
@@ -1730,6 +1732,15 @@ defmodule Loom.Agent.Session do
         context_tokens: payload[:context_tokens] || state.context_tokens,
         context_window: payload[:context_window] || state.context_window
     }
+  end
+
+  # The message taken back, as it was sent: what the composer needs to hold it
+  # again. Its files stay where they were uploaded, so they can be attached
+  # again by path.
+  defp taken_back(%{payload: payload}) do
+    text = payload[:text]
+    files = payload[:files]
+    %{text: if(is_binary(text), do: text, else: ""), files: if(is_list(files), do: files, else: [])}
   end
 
   # The backend has already let the turn go; now the transcript. The log is

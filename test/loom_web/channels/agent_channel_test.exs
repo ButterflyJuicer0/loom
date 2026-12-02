@@ -115,6 +115,17 @@ defmodule LoomWeb.AgentChannelTest do
       assert BackendStub.await_steer() == "second"
     end
 
+    test "withdraw replies with the message taken back, for the composer", %{id: id} do
+      {:ok, _snapshot, socket} = attach(id)
+      push(socket, "submit", %{"text" => "meant for another session"})
+      BackendStub.await_turn()
+      backend_sends(id, [{:event, :turn_done, %{}}])
+
+      ref = push(socket, "withdraw", %{})
+      assert_reply ref, :ok, %{message: %{text: "meant for another session", files: []}}
+      assert_push "event", %{kind: :withdrawn}
+    end
+
     test "steer_queued sends the waiting messages into the turn", %{id: id} do
       {:ok, _snapshot, socket} = attach(id)
       push(socket, "submit", %{"text" => "first"})

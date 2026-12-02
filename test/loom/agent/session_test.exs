@@ -813,7 +813,7 @@ defmodule Loom.Agent.SessionTest do
       finish_turn(id)
 
       Phoenix.PubSub.subscribe(Loom.PubSub, "agent:" <> id)
-      assert :ok = Agent.withdraw(id)
+      assert {:ok, %{text: "sent to the wrong session", files: []}} = Agent.withdraw(id)
       assert_receive {:stub_withdraw, _handle}
       assert_receive {:agent_event, ^id, %{kind: :withdrawn, payload: %{from_seq: from} = p}}
       assert p.text == "sent to the wrong session"
@@ -832,6 +832,19 @@ defmodule Loom.Agent.SessionTest do
       Agent.submit(id, "the right one")
       assert BackendStub.await_turn() =~ "the right one"
       assert "the right one" in texts.(Store.read_events(id, 100))
+    end
+
+    test "the message comes back whole, files and all, for the composer" do
+      id = new_session()
+      file = attach(id, "shot.png")
+      long = String.duplicate("改一下这一段，", 60)
+      Agent.submit(id, long, files: [file.path])
+      BackendStub.await_turn()
+      finish_turn(id)
+
+      assert {:ok, %{text: ^long, files: [%{name: "shot.png", path: path}]}} = Agent.withdraw(id)
+      # Still there to attach again.
+      assert File.exists?(path)
     end
 
     test "not while a turn is running" do

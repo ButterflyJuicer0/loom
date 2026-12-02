@@ -112,7 +112,12 @@ Some features are told only in the skill that uses them and in
   moved to `withdrawn.jsonl` in the session's directory. Loom has no button
   to bring them back. Only the last turn can be taken back, but it can be
   done again to go one more turn back. Not for Codex or Kiro sessions.
-  Session API: `Loom.Agent.withdraw/1`, channel event `withdraw`, event kind
+  The message taken back goes back into the composer of the browser that
+  took it back, with its attachments (unless something is already typed
+  there), so it can be amended and sent again, or copied to another
+  session — the way to add to a message after stopping its turn. Session
+  API: `Loom.Agent.withdraw/1` (returns `{:ok, %{text, files}}`), channel
+  event `withdraw` (replies `%{message: %{text, files}}`), event kind
   `withdrawn`; `WithdrawButton` in `frontend/src/Chat.tsx`.
 - **A tool call that takes too long: send it to the background, or stop it.**
   In a Claude Code session, a tool call the turn is waiting on gets controls
