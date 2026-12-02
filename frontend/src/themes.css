@@ -213,6 +213,14 @@ html[data-style]:not([data-style="default"]) .tool-output.clipped::after {
   pointer-events: none;
 }
 
+/* The line that opens a folded output runs to the edges of a card that clips
+   what overflows it: each theme's own focus ring, drawn outside a button, is
+   drawn inside this one, or it would be cut away. (`.tool >` outranks a
+   theme's `:is(button, [role="button"], …):focus-visible`, which comes later.) */
+html[data-style][data-theme] .tool > .tool-output-toggle:focus-visible {
+  outline-offset: -2px;
+}
+
 html[data-style]:not([data-style="default"]) :is(.segmented, .composer-btn, .new-chat, .new-chat-more, .jump-btn, .tag),
 html[data-style]:not([data-style="default"]) .segmented button {
   border-radius: var(--pill);
