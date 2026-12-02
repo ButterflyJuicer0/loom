@@ -804,10 +804,44 @@ pre.code {
   overflow: hidden;
 }
 
-.tool-output.full,
 .tool-input {
   max-height: 32em;
   overflow: auto;
+}
+
+/* Open: whole, scrolling only past most of a screen. */
+.tool-output.full {
+  max-height: 70vh;
+  overflow: auto;
+}
+
+/* Folded with more below: fade the last lines, so it does not read as the end. */
+.tool-output.clipped {
+  -webkit-mask-image: linear-gradient(to bottom, #000 60%, transparent);
+  mask-image: linear-gradient(to bottom, #000 60%, transparent);
+}
+
+.tool-output-toggle {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  padding: 4px 10px;
+  border: 0;
+  border-top: 1px solid var(--line);
+  background: transparent;
+  color: var(--fg-dim);
+  font-size: 0.846rem;
+  cursor: pointer;
+}
+
+.tool-output-toggle:hover {
+  color: var(--fg);
+}
+
+.tool-output-toggle svg {
+  width: 14px;
+  height: 14px;
 }
 
 /* ── Question ────────────────────────────────────────────────────────── */
