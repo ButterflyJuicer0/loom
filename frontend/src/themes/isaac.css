@@ -1556,7 +1556,7 @@ html[data-style="isaac"][data-theme] :is(.emp-tab, .proj-tab, .bell-tabs button,
 }
 
 /* Small buttons: scraps too. */
-html[data-style="isaac"][data-theme] :is(.emp-pill, .emp-new, .emp-back, .keep-btn, .sleep-now, .share-cancel, .share-go, .meeting-btn, .queue-steer) {
+html[data-style="isaac"][data-theme] :is(.emp-pill, .emp-new, .emp-back, .keep-btn, .sleep-now, .share-cancel, .share-go, .meeting-btn, .queue-steer, .tool-stop) {
   border: 6px solid transparent;
   border-image: var(--note-frame) 4 / 6px round;
   background: var(--note) padding-box;
@@ -1891,4 +1891,34 @@ html[data-style="isaac"][data-theme] .spin {
   html[data-style="isaac"][data-theme] .loading::before {
     animation: none;
   }
+}
+
+/* A call in the background: a scrap of paper like the tools' beside it,
+   written in the state's ink — tears' blue while it runs, the HUD's red when
+   it failed. Stopping one is the same button as "To background". */
+html[data-style="isaac"][data-theme] .tool-bg {
+  padding: 0 6px;
+  border: 0;
+  border-radius: 0;
+  background: color-mix(in srgb, var(--fg) 9%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 55%, transparent);
+  color: var(--fg-dim);
+}
+
+html[data-style="isaac"][data-theme] .tool-bg.running { color: var(--tear-blue); }
+/* By day the tears' blue is too pale for the paper: it is darkened into the ink. */
+html[data-style="isaac"][data-theme="light"] .tool-bg.running { color: color-mix(in srgb, var(--tear-blue) 45%, var(--fg)); }
+html[data-style="isaac"][data-theme] .tool-bg.completed { color: var(--green); }
+html[data-style="isaac"][data-theme] .tool-bg.failed { color: var(--hud-red); }
+
+html[data-style="isaac"][data-theme] .tool-stop {
+  border-radius: 0;
+  width: 28px;
+  height: 26px;
+  padding: 0;
+}
+
+/* The red square on it, whatever colour the button gives its words. */
+html[data-style="isaac"][data-theme] .tool-task > .tool-stop svg {
+  color: var(--hud-red);
 }

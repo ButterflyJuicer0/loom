@@ -1206,7 +1206,7 @@ html[data-style="bunny"][data-theme] .composer-btn.send:disabled {
 
 /* ── Buttons: plush ─────────────────────────────────────────────────── */
 
-html[data-style="bunny"][data-theme] :is(.text-btn, .option, .bell-btn, .new-chat, .new-chat-more, .replies-send, .queue-steer, .emp-new),
+html[data-style="bunny"][data-theme] :is(.text-btn, .option, .bell-btn, .new-chat, .new-chat-more, .replies-send, .queue-steer, .tool-stop, .emp-new),
 html[data-style="bunny"][data-theme] .chip.button:not(.head-btn) {
   border: 6px solid transparent;
   border-image: var(--sb-btn) 3 / 6px stretch;
@@ -1220,25 +1220,25 @@ html[data-style="bunny"][data-theme] .chip.button:not(.head-btn) {
 }
 
 /* (Outside the sidebar, which is by day at any hour.) */
-html[data-style="bunny"][data-theme="dark"] :is(.text-btn, .option, .bell-btn, .new-chat, .new-chat-more, .replies-send, .queue-steer, .emp-new):not(.sidebar *),
+html[data-style="bunny"][data-theme="dark"] :is(.text-btn, .option, .bell-btn, .new-chat, .new-chat-more, .replies-send, .queue-steer, .tool-stop, .emp-new):not(.sidebar *),
 html[data-style="bunny"][data-theme="dark"] .chip.button:not(.head-btn):not(.sidebar *) {
   background-color: #4a3c35;
 }
 
-html[data-style="bunny"][data-theme] :is(.text-btn, .option, .bell-btn, .new-chat, .new-chat-more, .replies-send, .queue-steer, .emp-new):hover:not(:disabled),
+html[data-style="bunny"][data-theme] :is(.text-btn, .option, .bell-btn, .new-chat, .new-chat-more, .replies-send, .queue-steer, .tool-stop, .emp-new):hover:not(:disabled),
 html[data-style="bunny"][data-theme] .chip.button:not(.head-btn):hover {
   border-image-source: var(--sb-blue);
   background-color: #c4e1f6;
   color: #1d3442;
 }
 
-html[data-style="bunny"][data-theme="dark"] :is(.text-btn, .option, .bell-btn, .new-chat, .new-chat-more, .replies-send, .queue-steer, .emp-new):hover:not(:disabled):not(.sidebar *),
+html[data-style="bunny"][data-theme="dark"] :is(.text-btn, .option, .bell-btn, .new-chat, .new-chat-more, .replies-send, .queue-steer, .tool-stop, .emp-new):hover:not(:disabled):not(.sidebar *),
 html[data-style="bunny"][data-theme="dark"] .chip.button:not(.head-btn):hover:not(.sidebar *) {
   background-color: #35576f;
   color: #e8f3fb;
 }
 
-html[data-style="bunny"][data-theme] :is(.text-btn, .option, .bell-btn, .new-chat, .new-chat-more, .replies-send, .queue-steer, .emp-new):active:not(:disabled),
+html[data-style="bunny"][data-theme] :is(.text-btn, .option, .bell-btn, .new-chat, .new-chat-more, .replies-send, .queue-steer, .tool-stop, .emp-new):active:not(:disabled),
 html[data-style="bunny"][data-theme] .chip.button:not(.head-btn):active {
   translate: 0 3px;
   box-shadow: none;
@@ -1566,7 +1566,7 @@ html[data-style="bunny"][data-theme] .queue-head {
   font-weight: 800;
 }
 
-html[data-style="bunny"][data-theme] .queue-steer {
+html[data-style="bunny"][data-theme] :is(.queue-steer, .tool-stop) {
   padding: 0 8px;
 }
 
@@ -2168,4 +2168,33 @@ html[data-style="bunny"][data-theme] .spin {
   html[data-style="bunny"][data-theme] .composer-box::before {
     transition: none;
   }
+}
+
+/* A call in the background: a tag like the tools' beside it, its words in
+   the state's colour. Stopping one is the same button as "To background". */
+html[data-style="bunny"][data-theme] .tool-bg {
+  padding: 0 6px;
+  border: 4px solid transparent;
+  border-image: var(--sb-tag) 2 / 4px stretch;
+  border-radius: 0;
+  background: var(--sb-white);
+  background-clip: padding-box;
+  color: var(--sb-ink);
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+html[data-style="bunny"][data-theme] .tool-bg.running { color: var(--sb-cyan); }
+html[data-style="bunny"][data-theme] .tool-bg.completed { color: var(--green); }
+html[data-style="bunny"][data-theme] .tool-bg.failed { color: var(--red); }
+
+html[data-style="bunny"][data-theme] .tool-stop {
+  width: 26px;
+  height: 24px;
+  padding: 0;
+}
+
+/* The red square on it, whatever colour the button gives its words. */
+html[data-style="bunny"][data-theme] .tool-task > .tool-stop svg {
+  color: var(--red);
 }

@@ -2134,3 +2134,32 @@ html[data-style="minecraft"][data-theme] .dial-scrim {
     transform: scaleX(0.5);
   }
 }
+
+/* A folded block's row with a call in the background, on a narrow screen: the
+   arrow and the tick were pushed out past the toast's edge. The row closes
+   up, and if it is still too long the words give way, cut short, before the
+   arrow does. */
+html[data-style="minecraft"][data-theme] .tool.group > .tool-head > :is(.tool-name, .tool-bg) {
+  flex-shrink: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-width: 640px) {
+  html[data-style="minecraft"][data-theme] .tool.group > .tool-head {
+    gap: 6px;
+  }
+
+  /* With a call in the background the row says so in words: the candles,
+     only the toast's picture, make room for them. */
+  html[data-style="minecraft"][data-theme] .tool.group > .tool-head:has(> .tool-bg) > .tool-icon {
+    display: none;
+  }
+
+  /* The tools' chips get no room here anyway; their gap goes too. */
+  html[data-style="minecraft"][data-theme] .tool.group > .tool-head > .tool-summary {
+    display: none;
+  }
+}
