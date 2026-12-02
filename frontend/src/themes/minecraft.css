@@ -987,9 +987,12 @@ html[data-style="minecraft"][data-theme] .tool.group.running .tool-icon::after {
 }
 
 /* The arrow: grey, and over it a white bar that grows along the shaft two
-   pixels at a time, then the head. Transforms only. */
+   pixels at a time, then the head. The box is as tall as
+   the arrow: left to the chevron's height it cut the grey head down to its
+   middle, and the white one filling over it stood taller. */
 html[data-style="minecraft"][data-theme] .tool.group.running > .tool-head > .tool-state {
   position: relative;
+  min-height: 30px;
   padding-left: 52px;
   background: url("./art/minecraft-arrow-off.svg") left center / 44px 30px no-repeat;
 }
@@ -1032,19 +1035,22 @@ html[data-style="minecraft"][data-theme] .tool.group.running > .tool-head > .too
   }
 }
 
+/* The head is uncovered from its base to its point, a column at a time, so
+   the white keeps the grey's outline all the way; squeezed in from the left
+   it was a thin wedge standing over a wide one. */
 @keyframes mc-smelt-head {
   0% {
-    transform: scaleX(0);
+    clip-path: inset(0 100% 0 0);
   }
 
   60% {
-    transform: scaleX(0);
+    clip-path: inset(0 100% 0 0);
     animation-timing-function: steps(8);
   }
 
   92%,
   100% {
-    transform: scaleX(1);
+    clip-path: inset(0);
   }
 }
 
