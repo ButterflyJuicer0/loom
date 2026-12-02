@@ -1143,6 +1143,12 @@ html[data-style="minecraft"][data-theme] .tool-output-toggle:hover {
   color: #ffffa0;
 }
 
+/* The row is on the black by day too: its focus ring stays white, not the
+   black a button by day takes in the main pane. */
+html[data-style="minecraft"][data-theme] .main .tool > .tool-output-toggle:focus-visible {
+  outline-color: var(--mc-plate-hi);
+}
+
 html[data-style="minecraft"][data-theme] pre.tool-output.clipped {
   --tool-out-ground: #000000;
   -webkit-mask-image: none;

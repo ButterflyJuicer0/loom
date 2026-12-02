@@ -844,6 +844,14 @@ pre.code {
   color: var(--fg);
 }
 
+/* The card clips what overflows it (its corners), and the toggle runs to its
+   edges: the browser's own focus ring, drawn outside, would be cut away, so
+   it is drawn inside, in the theme's own ring colour. */
+.tool-output-toggle:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+}
+
 .tool-output-toggle svg {
   width: 14px;
   height: 14px;
