@@ -29,7 +29,8 @@ defmodule LoomWeb.NodeChannel do
   device kills whatever it was running when it loses the connection, so
   nothing is left behind on either side.
   """
-  use Phoenix.Channel
+  # Frames here are raw command output and file bytes; never log them.
+  use Phoenix.Channel, log_handle_in: false
 
   require Logger
 

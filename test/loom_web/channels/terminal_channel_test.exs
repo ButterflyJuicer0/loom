@@ -49,6 +49,21 @@ defmodule LoomWeb.TerminalChannelTest do
     assert out =~ "COLORS=256"
   end
 
+  test "keystrokes are not written to the log, even at :debug" do
+    level = Logger.level()
+    Logger.configure(level: :debug)
+    on_exit(fn -> Logger.configure(level: level) end)
+
+    log =
+      ExUnit.CaptureLog.capture_log([level: :debug], fn ->
+        socket = join_terminal("test-#{System.unique_integer([:positive])}")
+        push_input(socket, "echo SECRET-KEYSTROKES\n")
+        assert {:ok, _} = await_output("SECRET-KEYSTROKES")
+      end)
+
+    refute log =~ "SECRET-KEYSTROKES"
+  end
+
   test "input reaches the shell and its output comes back" do
     socket = join_terminal("test-#{System.unique_integer([:positive])}")
     push_input(socket, "echo hello-from-loom\n")

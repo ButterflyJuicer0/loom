@@ -11,7 +11,8 @@ defmodule LoomWeb.TerminalChannel do
   Server → client:
     - binary frames  : raw PTY output → xterm.js
   """
-  use Phoenix.Channel
+  # Frames here are raw keystrokes and screen output; never log them.
+  use Phoenix.Channel, log_handle_in: false
 
   alias Loom.Terminal
 

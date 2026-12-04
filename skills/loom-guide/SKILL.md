@@ -160,6 +160,16 @@ Some features are told only in the skill that uses them and in
   it. Code: `Loom.Auth`, `Loom.Auth.WebAuthn`, `LoomWeb.AuthController`;
   `frontend/src/Login.tsx`, `SignIn.tsx`. Ported from quanquan1996/loom
   0.7.0 (itself after EthanLLL/loom).
+- **What the service log keeps.** The backend logs to journald
+  (`journalctl -u loom-backend`); it runs with `MIX_ENV=dev`, so requests and
+  channel events are logged with their parameters at debug level. The text
+  people send or type (messages, drafts, notes, report details, prompts),
+  file bytes, device output and node commands show as `[FILTERED]`, and
+  terminal keystrokes and device frames are not logged at all — so a pasted
+  key does not end up in the journal. Ids, names and paths stay. Entries
+  written before this change are still in the journal until it rotates.
+  Code: `:filter_parameters` in `config/config.exs`; `log_handle_in: false`
+  in `LoomWeb.TerminalChannel` and `LoomWeb.NodeChannel`.
 - **Language of the interface.** Settings → Language: 中文 or English, per
   device (localStorage), Chinese by default; changing it reloads the page.
   Only the interface is translated — titles, replies and notices show as they

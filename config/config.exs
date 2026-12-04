@@ -28,6 +28,26 @@ config :logger, :default_formatter,
 # Use Jason for JSON parsing in Phoenix
 config :phoenix, :json_library, Jason
 
+# The service runs with MIX_ENV=dev, so Phoenix logs every request's and
+# channel event's parameters at :debug into journald. What people type
+# (messages, drafts, notes) and what devices send back routinely holds
+# pasted secrets — temporary AWS keys among them — so keep those values
+# out of the log; ids and names stay for debugging.
+config :phoenix, :filter_parameters, [
+  "password",
+  "token",
+  "secret",
+  "text",
+  "draft",
+  "note",
+  "detail",
+  "prompt",
+  "content",
+  "data",
+  "bytes",
+  "cmd"
+]
+
 # Import environment specific config. This must remain at the bottom
 # of this file so it overrides the configuration defined above.
 import_config "#{config_env()}.exs"
