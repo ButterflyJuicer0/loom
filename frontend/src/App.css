@@ -91,6 +91,30 @@
   gap: 4px;
 }
 
+/* Neither gives way: with too little room for both, the name goes
+   (.brand-short, Sidebar.tsx) and the mark stays, so the buttons are never
+   pushed out under the chat. */
+.sidebar-head {
+  gap: 4px;
+}
+
+.sidebar-head > .brand,
+.sidebar-actions {
+  flex-shrink: 0;
+}
+
+.sidebar-head.brand-short .brand-name {
+  display: none;
+}
+
+/* Narrower still (the narrowest drag with the sidebar's text enlarged): the
+   mark's own plate is cut, not the buttons. */
+.sidebar-head.brand-short > .brand {
+  flex-shrink: 1;
+  min-width: 0;
+  overflow: clip;
+}
+
 .icon-btn {
   flex: 0 0 auto;
   width: 1.867rem;

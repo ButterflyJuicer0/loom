@@ -24,7 +24,7 @@ import {
   Users,
   X,
 } from "lucide-react"
-import { useEffect, useState, type MouseEvent } from "react"
+import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from "react"
 import { HOST_DEVICE, type AgentBackend, type AgentInfo, type Device, type Employee, type Notice, type Project } from "./api"
 import { t } from "./i18n"
 import { Avatar, BudgetRing, short, STATUS, StatusIcon } from "./Employees"
@@ -180,6 +180,55 @@ type Props = {
   onOpenBell: () => void
 }
 
+/**
+ * Whether the sidebar's top row has room for the name beside its buttons.
+ * Dragged narrow, or with the sidebar's text made larger, it has not: the
+ * name goes, the mark stays, and the buttons keep their place, rather than the
+ * name pushing them out under the chat or being squeezed into the mark. Each
+ * theme's name is its own width, so this is measured, not a breakpoint.
+ */
+function useBrandFits() {
+  const ref = useRef<HTMLDivElement>(null)
+  const [short, setShort] = useState(false)
+  // The name's width, with the gap before it, from when it last showed.
+  const nameW = useRef(0)
+  useLayoutEffect(() => {
+    const head = ref.current
+    const brand = head?.querySelector<HTMLElement>(".brand")
+    const name = head?.querySelector<HTMLElement>(".brand-name")
+    if (!head || !brand || !name) return
+    const fit = () => {
+      const over = head.scrollWidth - head.clientWidth
+      if (!head.classList.contains("brand-short")) {
+        nameW.current = name.offsetWidth + (parseFloat(getComputedStyle(brand).columnGap) || 0)
+        if (over > 0) setShort(true)
+      } else if (over + nameW.current <= 0) setShort(false)
+    }
+    const sizes = new ResizeObserver(fit)
+    sizes.observe(head)
+    sizes.observe(brand)
+    // Another theme or text size: a name of another width, so look again. (Not
+    // on a drag, which sets --sidebar-w here too: the sizes above see that.)
+    const root = document.documentElement
+    const look = () =>
+      [root.dataset.style, root.dataset.theme, "--font-scale", "--sidebar-scale"]
+        .map((v) => (v?.startsWith("--") ? root.style.getPropertyValue(v) : v))
+        .join(" ")
+    let last = look()
+    const looks = new MutationObserver(() => {
+      if (look() === last) return
+      last = look()
+      setShort(false)
+    })
+    looks.observe(root, { attributes: true, attributeFilter: ["data-style", "style"] })
+    return () => {
+      sizes.disconnect()
+      looks.disconnect()
+    }
+  }, [])
+  return [ref, short] as const
+}
+
 export function Sidebar({
   sessions,
   searchable,
@@ -228,6 +277,7 @@ export function Sidebar({
   // On a phone the foot is not a list but a button that unfolds it upwards,
   // beside a "New chat" one: ChatGPT's two at the bottom of its drawer.
   const narrow = useNarrow()
+  const [headRef, brandShort] = useBrandFits()
   useEffect(() => {
     const timer = setInterval(() => setNow(Date.now()), 30_000)
     return () => clearInterval(timer)
@@ -356,10 +406,10 @@ export function Sidebar({
 
   return (
     <aside className="sidebar">
-      <div className="sidebar-head">
+      <div className={"sidebar-head" + (brandShort ? " brand-short" : "")} ref={headRef}>
         <span className="brand">
           <BrandMark />
-          loom
+          <span className="brand-name">loom</span>
         </span>
         <span className="sidebar-actions">
           <BellButton notices={notices} onClick={onOpenBell} />

@@ -314,11 +314,21 @@ html[data-style="celeste"][data-theme] .main:has(.working[role="status"])::after
 /* The name, and the Summit's flag flying beside it: two frames, taking turns. */
 html[data-style="celeste"][data-theme] .sidebar .brand {
   position: relative;
-  padding-right: 34px;
+  padding-right: 32px;
   color: #2a1f4e;
+  /* A size under the others', so the name and its flag still fit beside the
+     buttons in a sidebar of the default width. */
+  font-size: 1.3rem;
   font-weight: 800;
-  letter-spacing: 0.12em;
+  letter-spacing: 0.1em;
   text-shadow: 2px 2px 0 rgb(255 255 255 / 55%);
+}
+
+/* A phone's drawer is wider: there the name keeps every theme's size. */
+@media (max-width: 640px) {
+  html[data-style="celeste"][data-theme] .sidebar .brand {
+    font-size: 1.875rem;
+  }
 }
 
 html[data-style="celeste"][data-theme="dark"] .sidebar .brand {
