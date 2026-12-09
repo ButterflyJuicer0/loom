@@ -190,19 +190,23 @@ type Props = {
 function useBrandFits() {
   const ref = useRef<HTMLDivElement>(null)
   const [short, setShort] = useState(false)
-  // The name's width, with the gap before it, from when it last showed.
-  const nameW = useRef(0)
+  // The width the row asked for with the name showing, from when it last did.
+  const need = useRef(0)
   useLayoutEffect(() => {
     const head = ref.current
     const brand = head?.querySelector<HTMLElement>(".brand")
     const name = head?.querySelector<HTMLElement>(".brand-name")
     if (!head || !brand || !name) return
     const fit = () => {
-      const over = head.scrollWidth - head.clientWidth
+      // A row never scrolls narrower than it is, so what is free cannot be
+      // read off it once the name is gone: the name comes back when the row is
+      // again as wide as it had to be.
       if (!head.classList.contains("brand-short")) {
-        nameW.current = name.offsetWidth + (parseFloat(getComputedStyle(brand).columnGap) || 0)
-        if (over > 0) setShort(true)
-      } else if (over + nameW.current <= 0) setShort(false)
+        if (head.scrollWidth > head.clientWidth) {
+          need.current = head.scrollWidth
+          setShort(true)
+        }
+      } else if (head.clientWidth >= need.current) setShort(false)
     }
     const sizes = new ResizeObserver(fit)
     sizes.observe(head)
