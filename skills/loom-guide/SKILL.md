@@ -54,6 +54,17 @@ Some features are told only in the skill that uses them and in
   without saying so. Build it once and copy it to `priv/node/loom-node.apk`,
   then make a fresh install code. Steps: skills/loom-cli, "When a device does
   not connect"; background: `node/android/README`.
+- **A session waiting for an offline device.** `loom-node wait DEVICE
+  [--note TEXT]` (run by the agent, from its session) leaves the session's
+  name with Loom and returns; when the device connects, Loom sends that
+  session a message ("设备 … 已上线", plus the note) and the agent carries on
+  — nobody has to go and say "the Mac is awake". One wait per session and
+  device, 24 hours, then the session is told it ran out; `--cancel` drops it.
+  Kept in `~/.loom/node-waits.json`, so a restart keeps them. Agents should
+  not poll `loom-node list` in a background loop instead. It needs a
+  `loom-node` on the host built with the `wait` command. Code:
+  `lib/loom/node_waits.ex`, `NodeController.wait/2`, `cliWait` in
+  `node/cli.go`; agent-facing rules in `node/SKILL.md`.
 - **Device sessions in the sidebar: lit vs grey.** A device row is lit
   whenever the device is online, grey only when it is offline. Only macOS and
   Linux rows open the sessions view (it runs `python3` on the device); an

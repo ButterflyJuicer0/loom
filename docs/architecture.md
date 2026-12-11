@@ -742,6 +742,13 @@ agent ──zsh──> loom-node exec mac -- '…'      CLI, on this host
     because nobody is left to read the output. This includes heartbeats going
     unanswered for 15s.
   - The server lets a silent socket go after 45s.
+- **Waiting for a device.** `loom-node wait DEVICE` (`POST /api/node/wait`)
+  leaves the calling session with `Loom.NodeWaits` and returns. That process
+  listens for `{:node_online, id}` on `"nodes"` and submits a message to each
+  session waiting on the device (`origin: "node"`, queued behind a running
+  turn). Waits last 24h, then the session is told it ran out; they are kept in
+  `node-waits.json`, and devices that reconnected while Loom was down are
+  caught at boot.
 - **Running a command.** It runs as `$SHELL -lc` in its own process group:
   - on Windows it runs in PowerShell (`pwsh` if installed, else Windows
     PowerShell) with `-NoProfile -Command`. Output is forced to UTF-8

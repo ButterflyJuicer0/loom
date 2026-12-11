@@ -63,7 +63,29 @@ the user a file from their device, read it into your `output/` directory.
 loom itself could not finish: the device is offline, unknown, or dropped the
 connection mid-command (the command was killed on the device). stderr says
 which. Run `loom-node list` to check that the device is back online before
-retrying; if it stays offline, tell the user rather than retrying in a loop.
+retrying; if it stays offline, do not retry in a loop — see the next section.
+
+## Waiting for a device that is offline
+
+```sh
+loom-node wait <device> [--note '<what to carry on with>']
+loom-node wait <device> --cancel
+```
+
+Returns at once. Loom remembers that this session needs the device and, the
+moment it connects, sends this session a message ("设备 … 已上线", with your
+note), which starts your next turn. A wait lasts 24 hours; if the device has
+not come back by then, Loom says so instead. Asking again for the same device
+replaces the note. If the device is already online it says so and keeps
+nothing.
+
+- **Never poll.** No `until loom-node list | grep online; do sleep …` in a
+  background command: it hits the background time limit long before a sleeping
+  Mac returns, and the user ends up telling each session by hand.
+- First do everything that does not need the device. Then `wait`, tell the
+  user what is waiting on which device, and end the turn.
+- Write the note for yourself, hours later: which step comes next and where
+  its script or file is.
 
 ## 4. Drive an Android screen (see, tap, type)
 

@@ -111,3 +111,16 @@ func TestDialErrorHidesToken(t *testing.T) {
 		t.Fatalf("token leaked: %v", err)
 	}
 }
+
+func TestWaitAnswer(t *testing.T) {
+	if got := waitAnswer("mac", "online", 0); !strings.Contains(got, "online now") {
+		t.Errorf("online: %q", got)
+	}
+	if got := waitAnswer("mac", "cancelled", 0); got != "no longer waiting for mac" {
+		t.Errorf("cancelled: %q", got)
+	}
+	got := waitAnswer("mac", "waiting", time.Date(2026, 12, 11, 20, 0, 0, 0, time.UTC).UnixMilli())
+	if !strings.Contains(got, "waiting for mac") || !strings.Contains(got, "2026-12-11 20:00 UTC") || !strings.Contains(got, "Do not poll") {
+		t.Errorf("waiting: %q", got)
+	}
+}

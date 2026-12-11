@@ -62,6 +62,8 @@ defmodule Loom.Application do
       Loom.Cron,
       # The user's own machines that agents can run commands on.
       Loom.Nodes,
+      # Sessions waiting for one of them to come back online.
+      Loom.NodeWaits,
       # Notifications on the user's devices when a turn ends.
       Loom.Push,
       # The bell: what the agents want the user to see, by priority. After the

@@ -37,6 +37,85 @@ defmodule LoomWeb.NodeTest do
     conn.resp_body |> String.split("\n", trim: true) |> Enum.map(&Jason.decode!/1)
   end
 
+  describe "wait" do
+    setup do
+      data_dir = Path.join(System.tmp_dir!(), "loom-wait-#{System.unique_integer([:positive])}")
+      previous = Application.get_env(:loom, Loom.Agent, [])
+
+      Application.put_env(
+        :loom,
+        Loom.Agent,
+        previous
+        |> Keyword.put(:data_dir, data_dir)
+        |> Keyword.put(:backends, %{claude_code: Loom.BackendStub})
+      )
+
+      start_supervised!({Loom.BackendStub, notify: self()})
+      session = Loom.Agent.new_id()
+      {:ok, _} = Loom.Agent.start_session(session, backend: :claude_code)
+
+      on_exit(fn ->
+        Loom.Agent.stop_session(session)
+        Process.sleep(50)
+        Application.put_env(:loom, Loom.Agent, previous)
+        File.rm_rf(data_dir)
+      end)
+
+      {:ok, session: session}
+    end
+
+    defp wait(conn, params), do: post(conn, "/api/node/wait", params)
+
+    test "the session gets a message from Loom when the device connects", %{session: session} do
+      {node, token} = register()
+
+      conn = wait(cli(), %{node: node.name, session: session, note: "then export"})
+      assert %{"status" => "waiting", "until" => until} = json_response(conn, 200)
+      assert is_integer(until)
+      assert [%{session: ^session, note: "then export"}] = Loom.NodeWaits.list()
+
+      {:ok, socket} = connect(NodeSocket, %{"token" => token})
+      {:ok, _reply, _socket} = subscribe_and_join(socket, "node", %{"os" => "darwin"})
+
+      prompt = Loom.BackendStub.await_turn()
+      assert prompt =~ ~s(the device "#{node.name}" is online again)
+      assert prompt =~ "then export"
+      assert Loom.NodeWaits.list() == []
+
+      {:ok, %{events: events}} = Loom.Agent.attach(session)
+      assert [%{origin: "node", text: text}] = for(%{kind: :user, payload: p} <- events, do: p)
+      assert text =~ "已上线"
+
+      # Online now: nothing to wait for, nothing kept.
+      conn = wait(cli(), %{node: node.name, session: session})
+      assert %{"status" => "online"} = json_response(conn, 200)
+      assert Loom.NodeWaits.list() == []
+    end
+
+    test "cancel drops it", %{session: session} do
+      {node, _token} = register()
+      wait(cli(), %{node: node.name, session: session})
+      conn = wait(cli(), %{node: node.name, session: session, cancel: true})
+      assert %{"status" => "cancelled"} = json_response(conn, 200)
+      assert Loom.NodeWaits.list() == []
+    end
+
+    test "refused without a live session, a known device, or the key", %{session: session} do
+      {node, _token} = register()
+
+      assert json_response(wait(cli(), %{node: node.name}), 400)["error"] =~ "LOOM_SESSION_ID"
+
+      conn = wait(cli(), %{node: node.name, session: "a_missing"})
+      assert json_response(conn, 400)["error"] =~ "no such session"
+
+      conn = wait(cli(), %{node: "nope", session: session})
+      assert json_response(conn, 404)["error"] =~ "no device called nope"
+
+      assert json_response(wait(build_conn(), %{node: node.name, session: session}), 403)
+      assert Loom.NodeWaits.list() == []
+    end
+  end
+
   describe "registering" do
     test "an install code is good once, and mints the token" do
       {:ok, node, code} = Nodes.create("mac")

@@ -6,7 +6,7 @@
 //     to loom and runs what it is sent — commands, file reads and writes.
 //     `loom-node install` sets that up as a login service; the install script
 //     loom hands out runs it.
-//   - On the loom host: `loom-node list | exec | read | write` is what an agent
+//   - On the loom host: `loom-node list | exec | read | write | wait` is what an agent
 //     calls from its shell. It asks loom, which relays to the device.
 //
 // See docs/architecture.md §4.4 in the loom repository.
@@ -27,6 +27,8 @@ On the loom host (for agents):
   loom-node exec <device> [--cwd DIR] [--timeout SECONDS] -- <command>
   loom-node read <device> <path> > local-file
   loom-node write <device> <path> < local-file
+  loom-node wait <device> [--note TEXT]     have this session told when an offline device is back
+  loom-node wait <device> --cancel
 
 On a device:
   loom-node daemon [--mqtt HOST:PORT]       stay connected to loom (what the service runs);
@@ -56,6 +58,8 @@ func main() {
 		code = cliRead(args)
 	case "write":
 		code = cliWrite(args)
+	case "wait":
+		code = cliWait(args)
 	case "control":
 		code = cliControl(args)
 	case "daemon":

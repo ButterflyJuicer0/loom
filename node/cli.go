@@ -26,7 +26,8 @@ const (
 	exitLoom    = 255 // the device is offline, unknown, or dropped mid-request
 )
 
-const retryHint = "run `loom-node list` to see whether it is back online, then retry"
+const retryHint = "run `loom-node list` to see whether it is back online, then retry; " +
+	"if it stays offline, `loom-node wait <device>` has loom tell this session when it is back"
 
 // endpoint is how to reach loom from this host: the file loom writes at boot.
 type endpoint struct {
@@ -359,4 +360,67 @@ func cliWrite(args []string) int {
 	json.NewDecoder(resp.Body).Decode(&body)
 	fmt.Printf("wrote %d bytes to %s:%s\n", body.Size, node, body.Path)
 	return 0
+}
+
+// ── wait ────────────────────────────────────────────────────────────────
+
+// cliWait leaves this session's name with loom, which writes a message into
+// it when the device connects. It returns at once: the agent ends its turn
+// rather than polling `list` from a background command that will time out.
+func cliWait(args []string) int {
+	fs := flag.NewFlagSet("wait", flag.ContinueOnError)
+	note := fs.String("note", "", "what to carry on with, repeated back when the device is online")
+	cancel := fs.Bool("cancel", false, "stop waiting for the device")
+	fs.Usage = func() {
+		fmt.Fprintln(os.Stderr, "usage: loom-node wait <device> [--note TEXT] | loom-node wait <device> --cancel")
+	}
+	if len(args) < 1 || strings.HasPrefix(args[0], "-") {
+		fs.Usage()
+		return 2
+	}
+	node := args[0]
+	if err := fs.Parse(args[1:]); err != nil || fs.NArg() != 0 {
+		fs.Usage()
+		return 2
+	}
+	session := os.Getenv("LOOM_SESSION_ID")
+	if session == "" {
+		return die("wait is for an agent in a Loom session (LOOM_SESSION_ID is not set)")
+	}
+
+	e, err := loadEndpoint()
+	if err != nil {
+		return die("%v", err)
+	}
+	body, _ := json.Marshal(map[string]any{
+		"node": node, "session": session, "note": *note, "cancel": *cancel,
+	})
+	resp, err := e.do("POST", "/api/node/wait", nil, bytes.NewReader(body), "application/json")
+	if err != nil {
+		return die("%v", err)
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != 200 {
+		return refused(resp)
+	}
+	var answer struct {
+		Status string `json:"status"`
+		Until  int64  `json:"until"`
+	}
+	json.NewDecoder(resp.Body).Decode(&answer)
+	fmt.Println(waitAnswer(node, answer.Status, answer.Until))
+	return 0
+}
+
+func waitAnswer(node, status string, until int64) string {
+	switch status {
+	case "online":
+		return node + " is online now; nothing to wait for, go ahead"
+	case "cancelled":
+		return "no longer waiting for " + node
+	default:
+		by := time.UnixMilli(until).UTC().Format("2006-01-02 15:04 UTC")
+		return fmt.Sprintf("waiting for %s: loom will send this session a message when it is online (or at %s, if it is not by then). "+
+			"Do not poll; finish what can be done without it, tell the user what is waiting, and end the turn", node, by)
+	}
 }

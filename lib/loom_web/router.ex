@@ -161,6 +161,7 @@ defmodule LoomWeb.Router do
     post "/exec", NodeController, :exec
     get "/read", NodeController, :read
     post "/write", NodeController, :write
+    post "/wait", NodeController, :wait
   end
 
   # `loom-notice`, which an agent runs to post to the bell. The same key as

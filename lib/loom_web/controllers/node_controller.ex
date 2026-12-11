@@ -1,6 +1,6 @@
 defmodule LoomWeb.NodeController do
   @moduledoc """
-  The `loom-node` CLI's side of a device: list, exec, read, write. Behind
+  The `loom-node` CLI's side of a device: list, exec, read, write, wait. Behind
   `LoomWeb.Plugs.NodeCliAuth`, so only this host reaches it.
 
   Answers that stream — exec and read — are NDJSON, one event per line, as the
@@ -13,6 +13,9 @@ defmodule LoomWeb.NodeController do
   A device that is offline gets `@await_ms` to come back before the request is
   refused with 503; one that does not exist is a 404. Both carry
   `{"error": message}`, written for the model reading the CLI's stderr.
+
+  `wait` relays nothing: it leaves the calling session's name with
+  `Loom.NodeWaits`, which tells that session when the device is back.
   """
   use LoomWeb, :controller
 
@@ -64,6 +67,37 @@ defmodule LoomWeb.NodeController do
   end
 
   def write(conn, _params), do: bad_request(conn, "node and path are required")
+
+  # POST /api/node/wait — `node`, `session` (the caller's LOOM_SESSION_ID), and
+  # optionally `note`, or `cancel: true` to stop waiting.
+  def wait(conn, %{"node" => name, "session" => session} = params)
+      when is_binary(name) and is_binary(session) and session != "" do
+    cond do
+      params["cancel"] == true ->
+        :ok = Loom.NodeWaits.cancel(session, name)
+        json(conn, %{status: "cancelled"})
+
+      not Loom.Agent.exists?(session) ->
+        bad_request(
+          conn,
+          "#{session}: no such session; `loom-node wait` is for an agent in a Loom session"
+        )
+
+      true ->
+        case Loom.NodeWaits.wait(session, name, params["note"]) do
+          {:ok, :online} -> json(conn, %{status: "online"})
+          {:ok, :waiting, until} -> json(conn, %{status: "waiting", until: until})
+          :unknown -> unknown(conn, name)
+        end
+    end
+  end
+
+  def wait(conn, _params),
+    do:
+      bad_request(
+        conn,
+        "wait needs a device and a session: run it from a Loom session (LOOM_SESSION_ID)"
+      )
 
   # ── Streaming ───────────────────────────────────────────────────────────
 
@@ -217,13 +251,17 @@ defmodule LoomWeb.NodeController do
         |> json(%{error: "#{node.name} is offline (#{seen})", offline: true})
 
       :unknown ->
-        names = Nodes.list() |> Enum.map_join(", ", & &1.name)
-        known = if names == "", do: "no devices are registered", else: "devices: #{names}"
-        conn |> put_status(404) |> json(%{error: "no device called #{name}; #{known}"})
+        unknown(conn, name)
     end
   end
 
   defp with_node(conn, _name, _fun), do: bad_request(conn, "node is required")
+
+  defp unknown(conn, name) do
+    names = Nodes.list() |> Enum.map_join(", ", & &1.name)
+    known = if names == "", do: "no devices are registered", else: "devices: #{names}"
+    conn |> put_status(404) |> json(%{error: "no device called #{name}; #{known}"})
+  end
 
   defp bad_request(conn, message), do: conn |> put_status(400) |> json(%{error: message})
 
