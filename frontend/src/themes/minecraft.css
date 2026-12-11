@@ -575,6 +575,13 @@ html[data-style="minecraft"][data-theme] .bubble.user :not(pre) > code {
   box-shadow: none;
 }
 
+/* Where a message came from (定时任务, 设备上线…): burnt into the plank like
+   code, not the page's own colour, which at night is a dark hole in the sign. */
+html[data-style="minecraft"][data-theme] .bubble.user .tag {
+  background: rgb(0 0 0 / 14%);
+  color: var(--fg-dim);
+}
+
 /* ── What comes back ──────────────────────────────────────────────────── */
 
 /* A heading: the title of a toast. By day on its own dark plate; at night
