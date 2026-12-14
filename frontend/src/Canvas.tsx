@@ -1,4 +1,4 @@
-import { ChevronLeft, Download, FolderTree, Maximize, Minimize, RotateCw } from "lucide-react"
+import { ChevronLeft, Download, ExternalLink, FolderTree, Maximize, Minimize, RotateCw } from "lucide-react"
 import { useEffect, useMemo, useState, type RefObject } from "react"
 import {
   canvasBase,
@@ -148,6 +148,18 @@ export function Canvas({
                 title={maximized ? t("Back beside the chat (Esc)") : t("Full window")}
               >
                 {maximized ? <Minimize /> : <Maximize />}
+              </button>
+            )}
+            {/* Safari on iOS draws only the first page of a PDF in a frame and
+                will not scroll it; a tab of its own gets the system viewer,
+                with every page. */}
+            {src && /\.pdf$/i.test(item.path) && (
+              <button
+                className="pane-btn"
+                onClick={() => window.open(src, "_blank", "noopener,noreferrer")}
+                title={t("Open in a new tab")}
+              >
+                <ExternalLink />
               </button>
             )}
             <button className="pane-btn" onClick={() => setReloads((n) => n + 1)} title={t("Reload")}>

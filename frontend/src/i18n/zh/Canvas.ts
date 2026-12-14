@@ -6,6 +6,7 @@ export default {
   "Back beside the chat (Esc)": "回到会话旁（Esc）",
   "Full window": "占满窗口",
   Reload: "重新加载",
+  "Open in a new tab": "在新标签页打开",
   "Download {path} as a zip": "将 {path} 下载为 zip",
   "Download {path}": "下载 {path}",
   "loading…": "加载中…",
