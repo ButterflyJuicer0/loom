@@ -71,11 +71,17 @@ Some features are told only in the skill that uses them and in
   online Windows or Android row is lit but does not open, and says so on
   hover. Code: the `devices.map` under "Device sessions" in
   `frontend/src/Sidebar.tsx`.
-- **A PDF in the canvas.** It is shown in a frame by the browser's own
-  viewer. Safari on an iPhone/iPad draws only the first page there and does
-  not scroll it, so a PDF's canvas head has an extra button, "在新标签页打开"
-  (open in a new tab), which opens the file in a tab of its own where the
-  system viewer shows every page. Code: `Canvas` in `frontend/src/Canvas.tsx`.
+- **A PDF in the canvas.** On a desktop and on Android it is shown in a frame
+  by the browser's own viewer. Safari on an iPhone/iPad draws only the first
+  page in a frame, so there Loom draws the pages itself with pdf.js: every
+  page in one column, scrolled with a finger, zoomed by a pinch or a double
+  tap, the page number ("3 / 21") floating at the foot. No search, text
+  selection or printing in that view; a PDF's canvas head has a button,
+  "在新标签页打开" (open in a new tab), which opens the file in a tab of its
+  own with the system viewer for those. Code: `View` in
+  `frontend/src/Canvas.tsx`, `frontend/src/PdfView.tsx`; the fonts and
+  decoders pdf.js fetches are copied to `/vendor/pdfjs/` by
+  `frontend/tools/vendor.mjs`.
 - **A chat's header buttons.** On a desktop the top right of a chat lists
   every action as its own icon, left to right: model (opens the list of
   models), terminals, canvas, continue in a new chat (opens the list of

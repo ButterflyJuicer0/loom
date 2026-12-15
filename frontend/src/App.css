@@ -757,6 +757,63 @@
   width: min(32rem, 90%);
 }
 
+/* A PDF drawn by pdf.js (PdfView.tsx): white pages in one column on the app's
+   background, the page number floating over the foot. */
+.canvas-pdf {
+  position: absolute;
+  inset: 0;
+}
+
+.pdf-scroll {
+  position: absolute;
+  inset: 0;
+  overflow: auto;
+  -webkit-overflow-scrolling: touch;
+  /* One finger scrolls; two are the viewer's own zoom, not the browser's. */
+  touch-action: pan-x pan-y;
+  background: var(--bg);
+}
+
+.pdf-pages {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: none;
+  padding: 0.5rem 0.5rem 3rem;
+}
+
+.pdf-page {
+  width: 100%;
+  background: #fff;
+  color: #b00020;
+  font-size: 0.8rem;
+  overflow: hidden;
+}
+
+.pdf-page canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.pdf-count {
+  position: absolute;
+  left: 50%;
+  bottom: calc(0.75rem + env(safe-area-inset-bottom, 0px));
+  transform: translateX(-50%);
+  padding: 0.2rem 0.7rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--bg-card);
+  color: var(--fg);
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
 /* Markdown, tables and text, in the app's own colours and type. */
 .canvas-doc {
   position: absolute;

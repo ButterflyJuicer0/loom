@@ -1,5 +1,5 @@
 import { ChevronLeft, Download, ExternalLink, FolderTree, Maximize, Minimize, RotateCw } from "lucide-react"
-import { useEffect, useMemo, useState, type RefObject } from "react"
+import { lazy, Suspense, useEffect, useMemo, useState, type RefObject } from "react"
 import {
   canvasBase,
   downloadAgentOutput,
@@ -11,6 +11,14 @@ import { viewerFor, type CanvasItem, type Viewer } from "./canvasItems"
 import { FileBrowser, type TreeNav } from "./FileBrowser"
 import { t } from "./i18n"
 import { Markdown } from "./markdown"
+
+// pdf.js, fetched the first time a PDF is opened on an iPhone or iPad.
+const PdfView = lazy(() => import("./PdfView"))
+
+// An iPad says it is a Mac; a Mac has no touch screen.
+const IOS =
+  /iP(hone|ad|od)/.test(navigator.userAgent) ||
+  (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1)
 
 /**
  * The canvas: one session's output, shown beside the chat. Pages and PDFs go
@@ -28,6 +36,8 @@ import { Markdown } from "./markdown"
  * nothing it runs can reach loom's token or API — and the server sends the
  * same sandbox as a CSP header in case the URL is ever opened on its own. A
  * PDF is the exception, on both sides: Chrome refuses to show one sandboxed.
+ * Safari on an iPhone or iPad draws only the first page of a PDF in a frame,
+ * so there loom draws the pages itself with pdf.js (`PdfView`).
  *
  * The session's file tree sits on the left, beside what it opened, the way
  * NERDTree sits beside a buffer. The button at the head's left end folds it
@@ -150,9 +160,9 @@ export function Canvas({
                 {maximized ? <Minimize /> : <Maximize />}
               </button>
             )}
-            {/* Safari on iOS draws only the first page of a PDF in a frame and
-                will not scroll it; a tab of its own gets the system viewer,
-                with every page. */}
+            {/* A tab of its own gets the browser's whole viewer: on an iPhone,
+                where the canvas draws the pages itself, that is the way to
+                search, print or share the file. */}
             {src && /\.pdf$/i.test(item.path) && (
               <button
                 className="pane-btn"
@@ -240,6 +250,12 @@ export function View({ src, item }: { src: string; item: Pick<CanvasItem, "path"
     case "text":
       return <TextView src={src} viewer={viewer} path={item.path} />
     case "frame":
+      if (IOS && /\.pdf$/i.test(item.path))
+        return (
+          <Suspense fallback={<div className="canvas-note">{t("loading…")}</div>}>
+            <PdfView src={src} />
+          </Suspense>
+        )
       // Chrome will not start its PDF viewer in a sandboxed frame. A PDF needs
       // none: the viewer is the browser's own, and the server's `nosniff`
       // keeps a `.pdf` that is really HTML from running as a page.

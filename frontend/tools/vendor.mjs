@@ -11,6 +11,10 @@
  *   /vendor/reveal.js/   reveal.js's `dist/` (core, plugins, themes)
  *   /vendor/katex/dist/  KaTeX's `dist/` — the layout the math plugin's
  *                        `katex: { local: "/vendor/katex" }` expects
+ *   /vendor/pdfjs/       what pdf.js fetches while it draws a PDF (the canvas
+ *                        on an iPhone; see src/PdfView.tsx): CMaps and the
+ *                        standard fonts for text a PDF does not embed, the
+ *                        image decoders, colour profiles
  *
  * Runs after `vite build`, from `pnpm build`.
  */
@@ -27,3 +31,5 @@ const filter = (src) => !src.endsWith(".d.ts")
 rmSync(out, { recursive: true, force: true })
 cpSync(join(pkg("reveal.js"), "dist"), join(out, "reveal.js"), { recursive: true, filter })
 cpSync(join(pkg("katex"), "dist"), join(out, "katex", "dist"), { recursive: true, filter })
+for (const dir of ["cmaps", "standard_fonts", "wasm", "iccs"])
+  cpSync(join(pkg("pdfjs-dist"), dir), join(out, "pdfjs", dir), { recursive: true, filter })
