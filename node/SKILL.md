@@ -55,7 +55,8 @@ loom-node write <device> <path> < local-file     # here → device
 ```
 
 Binary-safe. `write` creates parent directories and replaces the file
-atomically. `~/…` and relative paths are relative to the device's home. To show
+atomically. Its input may be a pipe from a slow command (`fetch | loom-node
+write …`): it is read to the end before anything is sent. `~/…` and relative paths are relative to the device's home. To show
 the user a file from their device, read it into your `output/` directory.
 
 ## Exit code 255

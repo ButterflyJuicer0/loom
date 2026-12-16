@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"encoding/binary"
+	"io"
 	"net/url"
 	"os"
 	"path/filepath"
@@ -122,5 +123,52 @@ func TestWaitAnswer(t *testing.T) {
 	got := waitAnswer("mac", "waiting", time.Date(2026, 12, 11, 20, 0, 0, 0, time.UTC).UnixMilli())
 	if !strings.Contains(got, "waiting for mac") || !strings.Contains(got, "2026-12-11 20:00 UTC") || !strings.Contains(got, "Do not poll") {
 		t.Errorf("waiting: %q", got)
+	}
+}
+
+func TestSpoolStdinReadsAPipeToTheEnd(t *testing.T) {
+	r, w, err := os.Pipe()
+	if err != nil {
+		t.Fatal(err)
+	}
+	go func() {
+		w.Write([]byte("slow "))
+		time.Sleep(50 * time.Millisecond)
+		w.Write([]byte("producer"))
+		w.Close()
+	}()
+	body, done, err := spoolStdin(r)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer done()
+	if _, ok := body.(*os.File); !ok || body == r {
+		t.Fatalf("a pipe should come back as a temp file, got %T", body)
+	}
+	name := body.(*os.File).Name()
+	got, _ := io.ReadAll(body)
+	if string(got) != "slow producer" {
+		t.Fatalf("got %q", got)
+	}
+	done()
+	if _, err := os.Stat(name); !os.IsNotExist(err) {
+		t.Fatalf("temp file %s left behind", name)
+	}
+}
+
+func TestSpoolStdinSendsARegularFileAsItIs(t *testing.T) {
+	f, err := os.CreateTemp(t.TempDir(), "in")
+	if err != nil {
+		t.Fatal(err)
+	}
+	f.WriteString("x")
+	f.Seek(0, io.SeekStart)
+	body, done, err := spoolStdin(f)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer done()
+	if body != io.Reader(f) {
+		t.Fatalf("a regular file should be sent directly")
 	}
 }

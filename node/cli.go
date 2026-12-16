@@ -344,8 +344,13 @@ func cliWrite(args []string) int {
 	if err != nil {
 		return die("%v", err)
 	}
+	body, done, err := spoolStdin(os.Stdin)
+	if err != nil {
+		return die("reading stdin: %v", err)
+	}
+	defer done()
 	resp, err := e.do("POST", "/api/node/write", url.Values{"node": {node}, "path": {path}},
-		os.Stdin, "application/octet-stream")
+		body, "application/octet-stream")
 	if err != nil {
 		return die("%v", err)
 	}
@@ -353,13 +358,38 @@ func cliWrite(args []string) int {
 	if resp.StatusCode != 200 {
 		return refused(resp)
 	}
-	var body struct {
+	var answer struct {
 		Size int64  `json:"size"`
 		Path string `json:"path"`
 	}
-	json.NewDecoder(resp.Body).Decode(&body)
-	fmt.Printf("wrote %d bytes to %s:%s\n", body.Size, node, body.Path)
+	json.NewDecoder(resp.Body).Decode(&answer)
+	fmt.Printf("wrote %d bytes to %s:%s\n", answer.Size, node, answer.Path)
 	return 0
+}
+
+// spoolStdin gives back what to send for `write`. Loom stops reading a
+// request whose body goes quiet for 15 s, so a pipe from something slow
+// (`fetch | loom-node write …`) used to end in 408. A regular file is sent
+// as it is; anything else is read to the end first, into a temp file so a
+// large one does not have to fit in memory.
+func spoolStdin(in *os.File) (io.Reader, func(), error) {
+	if fi, err := in.Stat(); err == nil && fi.Mode().IsRegular() {
+		return in, func() {}, nil
+	}
+	tmp, err := os.CreateTemp("", "loom-node-write-*")
+	if err != nil {
+		return nil, nil, err
+	}
+	done := func() { tmp.Close(); os.Remove(tmp.Name()) }
+	if _, err := io.Copy(tmp, in); err != nil {
+		done()
+		return nil, nil, err
+	}
+	if _, err := tmp.Seek(0, io.SeekStart); err != nil {
+		done()
+		return nil, nil, err
+	}
+	return tmp, done, nil
 }
 
 // ── wait ────────────────────────────────────────────────────────────────
