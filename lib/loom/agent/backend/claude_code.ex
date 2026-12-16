@@ -332,7 +332,9 @@ defmodule Loom.Agent.Backend.ClaudeCode do
     do: ["--resume", id, "--fork-session", "--no-session-persistence"]
 
   defp fork_session_args(%{fork_from: from} = handle) when is_binary(from),
-    do: ["--resume", from] ++ resume_at_args(handle) ++ ["--fork-session", "--no-session-persistence"]
+    do:
+      ["--resume", from] ++
+        resume_at_args(handle) ++ ["--fork-session", "--no-session-persistence"]
 
   defp fork_session_args(_handle), do: ["--no-session-persistence"]
 
@@ -437,7 +439,12 @@ defmodule Loom.Agent.Backend.ClaudeCode do
 
   defp control(handle, tag, request) do
     id = "#{tag}_#{handle.next_control_id}"
-    write(handle, Jsonl.line(%{"type" => "control_request", "request_id" => id, "request" => request}))
+
+    write(
+      handle,
+      Jsonl.line(%{"type" => "control_request", "request_id" => id, "request" => request})
+    )
+
     %{handle | next_control_id: handle.next_control_id + 1}
   end
 
@@ -480,7 +487,10 @@ defmodule Loom.Agent.Backend.ClaudeCode do
   # be let go on the idle timer — it would take the work with it.
   @impl Backend
   def busy?(handle),
-    do: Enum.any?(Map.get(handle, :tasks, %{}), fn {_id, task} -> task.background and not task.done end)
+    do:
+      Enum.any?(Map.get(handle, :tasks, %{}), fn {_id, task} ->
+        task.background and not task.done
+      end)
 
   # A flag, so a warm process spawned with another level is let go of; the
   # turn about to start spawns its successor, which resumes the conversation.
@@ -615,7 +625,12 @@ defmodule Loom.Agent.Backend.ClaudeCode do
   defp typed?(_content), do: false
 
   defp note?(text),
-    do: String.starts_with?(String.trim_leading(text), ["<task-notification>", "<local-command", "<command-name>"])
+    do:
+      String.starts_with?(String.trim_leading(text), [
+        "<task-notification>",
+        "<local-command",
+        "<command-name>"
+      ])
 
   defp claude_home, do: System.get_env("CLAUDE_CONFIG_DIR") || Path.expand("~/.claude")
 
@@ -899,6 +914,25 @@ defmodule Loom.Agent.Backend.ClaudeCode do
      ]}
   end
 
+  # A compaction starting, and one that ended without compacting. Measured
+  # (2.1.334), a `/compact` on too short a conversation:
+  #
+  #     status: "compacting"
+  #     status: nil, compact_result: "failed", compact_error: "Not enough messages to compact."
+  #
+  # An automatic one at ~370k tokens takes 70–115 s with nothing else said, so
+  # without the first the turn looks hung. A compaction that worked ends in
+  # `compact_boundary` (`:compacted`), which is what closes it; the other
+  # values of `status` ("requesting", nil after it) are not worth a word.
+  defp translate(handle, %{"type" => "system", "subtype" => "status", "status" => "compacting"}),
+    do: {handle, [{:event, :compacting, %{}}]}
+
+  defp translate(
+         handle,
+         %{"type" => "system", "subtype" => "status", "compact_result" => "failed"} = message
+       ),
+       do: {handle, [{:event, :compact_failed, %{error: message["compact_error"]}}]}
+
   # A request the API refused (Bedrock's 503, an overload) that Claude Code is
   # about to send again, after `retry_delay_ms`. It says nothing else while it
   # waits — ten attempts at a 503 took 4½ minutes, measured — so without this
@@ -994,7 +1028,10 @@ defmodule Loom.Agent.Backend.ClaudeCode do
     with %{} = task <- Map.get(handle, :tasks, %{})[id],
          change when map_size(change) > 0 <-
            %{}
-           |> put_some(:background, if(is_boolean(patch["is_backgrounded"]), do: patch["is_backgrounded"]))
+           |> put_some(
+             :background,
+             if(is_boolean(patch["is_backgrounded"]), do: patch["is_backgrounded"])
+           )
            |> put_some(:status, task_status(patch["status"]))
            |> put_some(:description, patch["description"])
            |> put_some(:error, patch["error"]) do
@@ -1012,7 +1049,10 @@ defmodule Loom.Agent.Backend.ClaudeCode do
   end
 
   # How it ended, in its own words: the last there is to hear of it.
-  defp translate(handle, %{"type" => "system", "subtype" => "task_notification", "task_id" => id} = m) do
+  defp translate(
+         handle,
+         %{"type" => "system", "subtype" => "task_notification", "task_id" => id} = m
+       ) do
     if known_task?(handle, id) do
       usage = m["usage"] || %{}
 
@@ -1053,7 +1093,13 @@ defmodule Loom.Agent.Backend.ClaudeCode do
            out ++
              [
                {:event, :tool_use,
-                %{id: id, block_id: "sub." <> id, name: name, input: Map.get(block, "input", %{}), parent: parent}}
+                %{
+                  id: id,
+                  block_id: "sub." <> id,
+                  name: name,
+                  input: Map.get(block, "input", %{}),
+                  parent: parent
+                }}
              ]}
         end
 

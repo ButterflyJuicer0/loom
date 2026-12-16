@@ -438,6 +438,33 @@ defmodule Loom.Agent.Backend.ClaudeCodeTest do
 
       assert handle.context_tokens == 1257
     end
+
+    test "a compaction under way is said when it starts, so a minute of silence does not look hung" do
+      {_handle, out} =
+        feed(handle(), [
+          %{"type" => "system", "subtype" => "status", "status" => "compacting"}
+        ])
+
+      assert [{:compacting, %{}}] = events(out)
+    end
+
+    test "a compaction that did not happen says why; other statuses say nothing" do
+      # Recorded from `claude` 2.1.334: `/compact` on a two-message conversation.
+      {_handle, out} =
+        feed(handle(), [
+          %{"type" => "system", "subtype" => "status", "status" => "requesting"},
+          %{"type" => "system", "subtype" => "status", "status" => nil},
+          %{
+            "type" => "system",
+            "subtype" => "status",
+            "status" => nil,
+            "compact_result" => "failed",
+            "compact_error" => "Not enough messages to compact."
+          }
+        ])
+
+      assert [{:compact_failed, %{error: "Not enough messages to compact."}}] = events(out)
+    end
   end
 
   describe "turn completion" do
@@ -934,7 +961,12 @@ defmodule Loom.Agent.Backend.ClaudeCodeTest do
   describe "taking the last turn back" do
     defp entry(type, uuid, parent, content, extra \\ %{}) do
       Map.merge(
-        %{"type" => type, "uuid" => uuid, "parentUuid" => parent, "message" => %{"content" => content}},
+        %{
+          "type" => type,
+          "uuid" => uuid,
+          "parentUuid" => parent,
+          "message" => %{"content" => content}
+        },
         extra
       )
     end
@@ -1016,8 +1048,13 @@ defmodule Loom.Agent.Backend.ClaudeCodeTest do
       {:ok, handle} = ClaudeCode.run_turn(handle, "the right one")
       handle = pump(handle, fn h -> h.booting == nil end)
       [first | _] = dir |> Path.join("args") |> File.read!() |> String.split("\n", trim: true)
-      assert first =~ "--resume #{@session_id} --resume-session-at x1 --fork-session --session-id #{new}"
-      assert %{cc_fork_from: nil, cc_resume_at: nil, cc_started: true} = ClaudeCode.persist(handle)
+
+      assert first =~
+               "--resume #{@session_id} --resume-session-at x1 --fork-session --session-id #{new}"
+
+      assert %{cc_fork_from: nil, cc_resume_at: nil, cc_started: true} =
+               ClaudeCode.persist(handle)
+
       ClaudeCode.stop(handle)
     end
   end
