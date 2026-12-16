@@ -787,6 +787,9 @@
 .pdf-page {
   width: 100%;
   background: #fff;
+  /* The paper's edge, in the theme's own rule: on a light theme the page is
+     as white as the table, and the gap alone does not part two pages. */
+  box-shadow: 0 0 0 1px var(--line);
   color: #b00020;
   font-size: 0.8rem;
   overflow: hidden;
