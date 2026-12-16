@@ -1622,6 +1622,18 @@ function ItemView({ item, sessionId, onAnswer }: ItemProps) {
     case "retry":
       return <div className="notice retry">{item.text}</div>
 
+    case "compacting": {
+      // "Compacting context… (45s so far)", the time ticking in its place.
+      const [before, after = ""] = t("compacting context… ({elapsed} so far)").split("{elapsed}")
+      return (
+        <div className="notice retry compacting" role="status">
+          {before}
+          <Elapsed since={item.at} className="compacting-elapsed" />
+          {after}
+        </div>
+      )
+    }
+
     case "cron":
       return <CronJobs jobs={item.jobs} />
   }
@@ -2399,7 +2411,7 @@ function TaskControl({ task }: { task: Task }) {
 }
 
 /** How long something has been going, ticking. */
-function Elapsed({ since }: { since: number }) {
+function Elapsed({ since, className = "tool-elapsed" }: { since: number; className?: string }) {
   const [, setTick] = useState(0)
   useEffect(() => {
     const timer = setInterval(() => setTick((n) => n + 1), 1000)
@@ -2408,7 +2420,7 @@ function Elapsed({ since }: { since: number }) {
   const s = Math.max(0, Math.round((Date.now() - since) / 1000))
   const m = Math.floor(s / 60)
   return (
-    <span className="tool-elapsed">
+    <span className={className}>
       {s < 60
         ? t("{n}s", { n: s })
         : m < 60

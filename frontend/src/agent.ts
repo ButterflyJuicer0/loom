@@ -558,6 +558,9 @@ export type TimelineItem =
   | { key: string; kind: "outputs"; files: OutputFile[]; more: number }
   | { key: string; kind: "notice"; text: string }
   | { key: string; kind: "retry"; text: string }
+  // A compaction under way, since `at`; `over` when its turn ended without
+  // saying how it went, which takes the line away.
+  | { key: string; kind: "compacting"; at: number; over?: boolean }
   // The answer to `/cron`: every scheduled job, as of when it was typed.
   | { key: string; kind: "cron"; jobs: CronJob[] }
   | { key: string; kind: "error"; text: string }
@@ -596,11 +599,17 @@ export function buildTimeline(t: Transcript, say: Say = asWritten): TimelineItem
   type Held = { item: TimelineItem; as: string }
   let held: Held[] = []
   // Where the line for a compaction under way is, so its end (done or
-  // failed) takes its place rather than adding a second line.
+  // failed) takes its place: one line, live or replayed.
   let compacting = -1
   const settle = (item: TimelineItem) => {
-    if (compacting >= 0 && items[compacting]?.kind === "notice") items[compacting] = item
+    if (compacting >= 0) items[compacting] = item
     else items.push(item)
+    compacting = -1
+  }
+  // The turn ended and never said: no line left saying it is still going.
+  const abandon = () => {
+    const line = items[compacting]
+    if (line?.kind === "compacting") items[compacting] = { ...line, over: true }
     compacting = -1
   }
   let interrupted = false
@@ -737,6 +746,7 @@ export function buildTimeline(t: Transcript, say: Say = asWritten): TimelineItem
         break
 
       case "error":
+        abandon()
         items.push({ key, kind: "error", text: String(p.message ?? say("error")) })
         break
 
@@ -791,7 +801,7 @@ export function buildTimeline(t: Transcript, say: Say = asWritten): TimelineItem
         // Claude Code began compacting: a minute or two with nothing else
         // said, which without this line looks like a hung turn.
         compacting = items.length
-        items.push({ key, kind: "notice", text: say("compacting context…") })
+        items.push({ key, kind: "compacting", at: event.at })
         break
 
       case "compact_failed": {
@@ -846,7 +856,12 @@ export function buildTimeline(t: Transcript, say: Say = asWritten): TimelineItem
         break
       }
 
+      case "turn_failed":
+        abandon()
+        break
+
       case "turn_done":
+        abandon()
         items.push({
           key,
           kind: "turn",
@@ -866,6 +881,7 @@ export function buildTimeline(t: Transcript, say: Say = asWritten): TimelineItem
         // a stop is worth a line, because it explains why the output ends
         // mid-thought — and the server says why it stopped.
         if (p.status === "interrupted") {
+          abandon()
           items.push({
             key,
             kind: "notice",
@@ -916,7 +932,7 @@ export function buildTimeline(t: Transcript, say: Say = asWritten): TimelineItem
     })
   }
 
-  return items
+  return items.filter((item) => item.kind !== "compacting" || !item.over)
 }
 
 const REPLIES_MARK = "<!-- loom:replies"

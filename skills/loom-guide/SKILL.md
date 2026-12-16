@@ -133,9 +133,9 @@ Some features are told only in the skill that uses them and in
   `compacting` (a session event) when it starts, `compacted`
   (`pre_tokens` → `post_tokens`) when it is done, and `compact_failed`
   (`error`) when it did not happen; `/compact` typed in a chat runs one by
-  hand. Codex reports only `compacted`. The chat shows **正在压缩上下文…**
+  hand. Codex reports only `compacted`. The chat shows **正在压缩上下文…（已 45 秒）**, ticking,
   while it runs; the same line then becomes **上下文已自动压缩：371K → 42K**
-  (or 上下文已压缩), or **上下文没有压缩成：** and Claude Code's reason.
+  (or 上下文已压缩), or **压缩未完成：** and Claude Code's reason; a turn that ends first takes the line away.
   `buildTimeline` in `frontend/src/agent.ts`.
 - **Take the last turn back (撤回这一轮).** For a message sent to the wrong
   session, say. Under the user's last message, beside copy, an undo arrow
