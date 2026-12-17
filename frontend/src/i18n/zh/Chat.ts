@@ -79,6 +79,7 @@ export default {
   merged: "已合并",
   "handed off": "转交而来",
   "sent here": "转发至此",
+  "device online": "设备上线",
 
   // A message that did not get through.
   "Not sent: {reason}": "未发送：{reason}",

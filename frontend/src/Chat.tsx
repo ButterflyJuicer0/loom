@@ -23,6 +23,7 @@ import {
   AudioLines,
   Moon,
   PanelLeft,
+  Plug,
   Plus,
   RotateCw,
   SendToBack,
@@ -1552,6 +1553,8 @@ function ItemView({ item, sessionId, onAnswer }: ItemProps) {
             {item.origin === "tidy" && <span className="tag"><Merge /> {t("merged")}</span>}
             {item.origin === "handoff" && <span className="tag"><Forward /> {t("handed off")}</span>}
             {item.origin === "relay" && <span className="tag"><Forward /> {t("sent here")}</span>}
+            {/* `loom-node wait`: Loom saying a device the session waited for is back. */}
+            {item.origin === "node" && <span className="tag"><Plug /> {t("device online")}</span>}
             {item.at && <Clock at={item.at} />}
           </div>
           <div className="user-actions">

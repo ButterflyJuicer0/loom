@@ -57,7 +57,8 @@ Some features are told only in the skill that uses them and in
 - **A session waiting for an offline device.** `loom-node wait DEVICE
   [--note TEXT]` (run by the agent, from its session) leaves the session's
   name with Loom and returns; when the device connects, Loom sends that
-  session a message ("设备 … 已上线", plus the note) and the agent carries on
+  session a message ("设备 … 已上线", plus the note; tagged 设备上线 in the
+  chat like a cron message) and the agent carries on
   — nobody has to go and say "the Mac is awake". One wait per session and
   device, 24 hours, then the session is told it ran out; `--cancel` drops it.
   Kept in `~/.loom/node-waits.json`, so a restart keeps them. Agents should
