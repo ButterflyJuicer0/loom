@@ -86,4 +86,25 @@ defmodule Loom.Agent.Codex.ServerTest do
 
     assert length(String.split(log, "cannot start")) == 2
   end
+
+  test "a server that never booted says why" do
+    {:ok, pid} =
+      ExUnit.CaptureLog.with_log(fn ->
+        {:ok, pid} = GenServer.start(Server, exe: "zj-no-such-codex-binary")
+        _ = :sys.get_state(pid)
+        {:ok, pid}
+      end)
+      |> elem(0)
+
+    assert GenServer.call(pid, :boot_error) == "not found on PATH"
+    GenServer.stop(pid)
+    # The application's own server (spawn: false) never tried, so it has none.
+    assert Server.boot_error() == nil
+  end
+
+  test "a Codex session that cannot start leaves no folder behind" do
+    id = "a_nocodex_#{System.unique_integer([:positive])}"
+    assert {:error, _} = Loom.Agent.start_session(id, backend: :codex)
+    refute File.exists?(Loom.Agent.Store.session_dir(id))
+  end
 end

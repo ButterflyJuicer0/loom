@@ -139,4 +139,31 @@ defmodule Loom.Agent.StoreTest do
       assert Store.purge_trash(System.system_time(:millisecond), 0) == []
     end
   end
+
+  describe "discard_unborn/1" do
+    test "removes the empty folder of a session that never started" do
+      id = "a_unborn_#{System.unique_integer([:positive])}"
+      {:ok, logs} = Store.open_logs(id)
+      Store.close_logs(logs)
+      File.mkdir_p!(Store.output_dir(id))
+
+      assert Store.discard_unborn(id) == :ok
+      refute File.exists?(Store.session_dir(id))
+    end
+
+    test "keeps a folder with anything in it" do
+      id = "a_unborn_#{System.unique_integer([:positive])}"
+      File.mkdir_p!(Store.output_dir(id))
+      File.write!(Store.events_path(id), "")
+      File.write!(Path.join(Store.output_dir(id), "a.txt"), "x")
+
+      Store.discard_unborn(id)
+      assert File.exists?(Path.join(Store.output_dir(id), "a.txt"))
+
+      File.rm!(Path.join(Store.output_dir(id), "a.txt"))
+      File.write!(Path.join(Store.session_dir(id), "meta.json"), "{}")
+      Store.discard_unborn(id)
+      assert File.exists?(Store.session_dir(id))
+    end
+  end
 end

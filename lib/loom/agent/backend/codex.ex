@@ -342,7 +342,19 @@ defmodule Loom.Agent.Backend.Codex do
   # Handles from before `cwd` was kept.
   defp cwd(handle), do: Map.get(handle, :cwd) || default_cwd()
 
-  defp describe_error(:server_down), do: "the codex app-server stopped"
+  defp describe_error(:server_down) do
+    case Server.boot_error() do
+      nil ->
+        "the codex app-server stopped"
+
+      "not found on PATH" ->
+        "Codex is not installed on this machine (`codex` not found on PATH); " <>
+          "install the Codex CLI and Loom picks it up within a minute"
+
+      reason ->
+        "the codex app-server cannot start: #{reason}"
+    end
+  end
   defp describe_error(reason) when is_binary(reason), do: reason
   defp describe_error(reason), do: inspect(reason)
 

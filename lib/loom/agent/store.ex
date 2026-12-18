@@ -321,6 +321,26 @@ defmodule Loom.Agent.Store do
 
   defp open_append(path), do: :file.open(path, [:append, :binary, :sync, :raw])
 
+  @doc """
+  Remove what `open_logs/1` and the output directory left behind for a session
+  that never started: no meta, an empty transcript, an empty output folder.
+  Anything more than that is kept, on the side of not losing a file.
+  """
+  def discard_unborn(id) do
+    dir = session_dir(id)
+
+    unborn? =
+      match?({:ok, %{size: 0}}, File.stat(Path.join(dir, @events_file))) and
+        File.ls(Path.join(dir, "output")) in [{:ok, []}, {:error, :enoent}] and
+        only?(File.ls(dir), [@events_file, "output"])
+
+    if unborn?, do: File.rm_rf(dir)
+    :ok
+  end
+
+  defp only?({:ok, names}, allowed), do: names -- allowed == []
+  defp only?(_, _allowed), do: false
+
   @doc "Close a log handle. Safe to call with `nil`."
   def close_logs(nil), do: :ok
 

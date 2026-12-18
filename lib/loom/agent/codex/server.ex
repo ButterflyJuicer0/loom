@@ -82,6 +82,18 @@ defmodule Loom.Agent.Codex.Server do
   def available?, do: GenServer.call(__MODULE__, :available?, 5_000)
 
   @doc """
+  Why the app-server could not be started, or `nil` if it was not that.
+
+  "Not running" means one thing to the user when codex crashed and another when
+  it is not installed at all; this is what tells them apart.
+  """
+  def boot_error do
+    GenServer.call(__MODULE__, :boot_error, 5_000)
+  catch
+    :exit, _ -> nil
+  end
+
+  @doc """
   Open a new thread and claim it for the calling process.
 
   `developer_instructions` is where loom's own context goes — it is the slot the
@@ -289,6 +301,7 @@ defmodule Loom.Agent.Codex.Server do
 
   @impl GenServer
   def handle_call(:available?, _from, state), do: {:reply, state.port != nil, state}
+  def handle_call(:boot_error, _from, state), do: {:reply, state.boot_error, state}
 
   # The old app-server is on its way out for a reload; answer from the new one.
   def handle_call(request, from, %{reloading?: true} = state) do
