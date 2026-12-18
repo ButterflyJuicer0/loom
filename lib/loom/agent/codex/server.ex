@@ -170,6 +170,9 @@ defmodule Loom.Agent.Codex.Server do
       buffer: "",
       codex_home: nil,
       backoff: 0,
+      # The last reason the app-server could not be spawned, so a machine
+      # without `codex` logs it once instead of once a minute forever.
+      boot_error: nil,
       # Threads with a turn in flight, and the reload bookkeeping that waits on
       # them. See "Reloading" in the moduledoc.
       running: MapSet.new(),
@@ -197,14 +200,20 @@ defmodule Loom.Agent.Codex.Server do
         # Nobody waits on the handshake; its one useful output is `codexHome`,
         # which tells us where the writer locks live. Better to read it than to
         # assume `~/.codex`.
-        %{state | port: port, backoff: 0}
+        %{state | port: port, backoff: 0, boot_error: nil}
         |> send_request("initialize", client_info(), :initialized)
 
       {:error, reason} ->
         # Not fatal on purpose: loom runs fine without codex, and only sessions
         # bound to it should fail. See the moduledoc.
-        Logger.error("Codex.Server cannot start `#{state.exe}`: #{inspect(reason)}")
-        schedule_retry(state)
+        if reason != state.boot_error do
+          Logger.error(
+            "Codex.Server cannot start `#{state.exe}`: #{inspect(reason)} " <>
+              "(retrying quietly every minute)"
+          )
+        end
+
+        schedule_retry(%{state | boot_error: reason})
     end
   end
 

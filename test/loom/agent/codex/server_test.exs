@@ -70,4 +70,20 @@ defmodule Loom.Agent.Codex.ServerTest do
       refute Map.has_key?(Server.access([]), "config")
     end
   end
+
+  test "a missing codex is logged once, not on every retry" do
+    import ExUnit.CaptureLog
+
+    log =
+      capture_log(fn ->
+        {:ok, pid} = GenServer.start(Server, exe: "zj-no-such-codex-binary")
+        _ = :sys.get_state(pid)
+        send(pid, :retry_boot)
+        send(pid, :retry_boot)
+        _ = :sys.get_state(pid)
+        GenServer.stop(pid)
+      end)
+
+    assert length(String.split(log, "cannot start")) == 2
+  end
 end
