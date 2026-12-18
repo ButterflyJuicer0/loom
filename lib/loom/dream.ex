@@ -330,7 +330,8 @@ defmodule Loom.Dream do
           sessions: sessions,
           last_run_at: s["last_run_at"],
           utc_offset: state.utc_offset,
-          others: others(scope)
+          others: others(scope),
+          leftover: leftover(scope)
         })
 
       case Agent.submit(id, display(sessions), origin: "dream", prompt: prompt) do
@@ -351,6 +352,13 @@ defmodule Loom.Dream do
     end
   catch
     :exit, reason -> {:error, {:exit, reason}}
+  end
+
+  # What this scope's last sleep left on the bell, still open.
+  defp leftover(scope) do
+    Loom.Notices.sleep_part("dream:" <> scope)
+  catch
+    :exit, _ -> nil
   end
 
   defp display([]), do: "Dream · nothing new, tidying what is there"
@@ -437,7 +445,8 @@ defmodule Loom.Dream do
          true <- Agent.flagged?(id),
          false <- Agent.busy?(id),
          report = Agent.last_reply(id),
-         what = report && "The last sleep's report, which the user may answer here:\n\n" <> report,
+         what =
+           report && "The last sleep's report, which the user may answer here:\n\n" <> report,
          {:ok, new} <- start_session(scope, Agent.set_aside_opts(id, what)) do
       s =
         s

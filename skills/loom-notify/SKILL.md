@@ -16,6 +16,7 @@ loom-notice post --priority N [--key KEY] [--needs read|reply|approve] \
                  --detail-file brief.md [--option "an answer"]... "summary"
 loom-notice list                 # your notices still open
 loom-notice withdraw KEY         # take one back
+loom-notice act ID done --part NAME [--items 1,3]   # sleep card's own session: one project off
 ```
 
 It works only in a session Loom started (it reads `LOOM_SESSION_ID`). Each

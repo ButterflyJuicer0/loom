@@ -147,12 +147,32 @@ defmodule LoomWeb.NoticeController do
     end
   end
 
+  defp items(list) when is_list(list), do: Enum.flat_map(list, &items/1)
+  defp items(n) when is_integer(n), do: [n]
+
+  defp items(text) when is_binary(text) do
+    for piece <- String.split(text, ~r/[\s,，、]+/u, trim: true),
+        {n, ""} <- [Integer.parse(piece)],
+        do: n
+  end
+
+  defp items(_), do: []
+
   # POST /api/notice/act — `id`, `action`: approve, reject, reply (`text`) or done.
+  # On a sleep notice, done with `part` (a project's name or `dream:…` id)
+  # and optionally `items` ("1,3") takes only that off the card.
   # From a notice's own session, on that notice only, passed to its source.
   def act(conn, %{"id" => id} = params) do
     with [session | _] <- get_req_header(conn, "x-loom-session"),
          {:ok, %{kind: "notice"}} <- Loom.Agent.Store.read_meta(session) do
-      reply(conn, Notices.relay(id, session, params["action"], params["text"]))
+      case params do
+        # A sleep notice, one project's part (or some of its items) at a time.
+        %{"action" => "done", "part" => part} when is_binary(part) and part != "" ->
+          reply(conn, Notices.relay_part(id, session, part, items(params["items"])))
+
+        _ ->
+          reply(conn, Notices.relay(id, session, params["action"], params["text"]))
+      end
     else
       _ -> act_for_user(conn, id, params)
     end
