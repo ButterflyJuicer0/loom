@@ -174,4 +174,77 @@ defmodule LoomWeb.AgentFileControllerTest do
       refute File.exists?(Path.join(Store.files_dir(id), "a.txt"))
     end
   end
+
+  describe "images a tool returned" do
+    # A 1x1 PNG.
+    @png Base.decode64!(
+           "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="
+         )
+
+    defp read_result(id, content) do
+      handle = %{
+        session_id: "s",
+        cwd: "/tmp",
+        started?: true,
+        booting: nil,
+        loom_id: id,
+        proc: :fake_proc,
+        saved: nil,
+        message_id: "m",
+        pending_blocks: [],
+        buffer: "",
+        tools: %{"toolu_1" => "Read"},
+        interrupted?: false,
+        next_control_id: 1,
+        context_tokens: 0,
+        context_window: nil
+      }
+
+      line = %{
+        "type" => "user",
+        "message" => %{
+          "content" => [
+            %{"type" => "tool_result", "tool_use_id" => "toolu_1", "content" => content}
+          ]
+        }
+      }
+
+      {_handle, out} = Loom.Agent.Backend.ClaudeCode.feed(handle, Jason.encode!(line) <> "\n")
+      [payload] = for {:event, :tool_result, payload} <- out, do: payload
+      payload
+    end
+
+    defp image(bytes, type \\ "image/png"),
+      do: %{
+        "type" => "image",
+        "source" => %{"type" => "base64", "media_type" => type, "data" => Base.encode64(bytes)}
+      }
+
+    test "is saved, named in the event and served", %{conn: conn, id: id} do
+      payload = read_result(id, [image(@png), %{"type" => "text", "text" => "note"}, image(@png)])
+
+      assert payload.output == "[image]\nnote\n[image]"
+      # The same picture twice is one file.
+      assert [%{name: name, media_type: "image/png"}] = payload.images
+      assert name =~ ~r/\A[0-9a-f]{20}\.png\z/
+
+      conn = get(conn, ~p"/api/agents/#{id}/shots/#{name}")
+      assert response(conn, 200) == @png
+      assert ["image/png" <> _] = get_resp_header(conn, "content-type")
+      assert [cache] = get_resp_header(conn, "cache-control")
+      assert cache =~ "immutable"
+    end
+
+    test "a result without a usable image has no images", %{id: id} do
+      refute Map.has_key?(read_result(id, [%{"type" => "text", "text" => "x"}]), :images)
+      refute Map.has_key?(read_result(id, [image(@png, "image/svg+xml")]), :images)
+      refute Map.has_key?(read_result(id, "plain text"), :images)
+    end
+
+    test "only a saved image's own name is served", %{conn: conn, id: id} do
+      assert conn |> get(~p"/api/agents/#{id}/shots/0123456789abcdef0123.png") |> response(404)
+      assert conn |> get("/api/agents/#{id}/shots/..%2Fmeta.json") |> response(404)
+      assert conn |> get(~p"/api/agents/a_nope/shots/0123456789abcdef0123.png") |> response(404)
+    end
+  end
 end

@@ -239,6 +239,14 @@ Some features are told only in the skill that uses them and in
   image, video, PDF, HTML, table or text file opens in a viewer in place; the
   download mark on its row still downloads it. Served from a signed, sandboxed
   `/project-files/<id>/<token>/` prefix (`LoomWeb.CanvasController`).
+- **Screenshots a tool returned.** When an agent reads an image (a
+  screenshot taken with `Read`, a browser capture), Claude Code sessions keep
+  it: the bytes go to `~/.loom/sessions/<id>/shots/<hash>.<ext>` (named by
+  content, so a repeat is one file; deleted with the session) and the
+  `tool_result` event lists them as `images: [{name, media_type}]`, while
+  `output` still says `[image]`. `GET /api/agents/<id>/shots/<name>` serves
+  one (`Loom.Agent.Shots`). Images read before this existed were not kept.
+  Codex and Kiro results are not covered.
 - **Searching chats.** The magnifier beside the bell at the top of the
   sidebar, or ⌘K (Ctrl+K off Apple devices; not from inside the terminal),
   opens Search: empty it lists the latest chats, typed in it finds chats by

@@ -1071,7 +1071,8 @@ defmodule Loom.Agent.Backend.ClaudeCode do
                   status: if(block["is_error"], do: :error, else: :ok),
                   output: describe(block["content"]),
                   parent: parent
-                }}
+                }
+                |> with_images(acc, block)}
              ]}
         end
 
@@ -1161,7 +1162,8 @@ defmodule Loom.Agent.Backend.ClaudeCode do
            name: Map.get(handle.tools, id, "tool"),
            status: if(block["is_error"], do: :error, else: :ok),
            output: describe(block["content"])
-         }}
+         }
+         |> with_images(handle, block)}
       end
 
     {handle, produced}
@@ -1464,6 +1466,17 @@ defmodule Loom.Agent.Backend.ClaudeCode do
   defp atomize("thinking"), do: :thinking
   defp atomize("tool_use"), do: :tool_use
   defp atomize(other), do: other
+
+  # A screenshot the model read is saved beside the transcript and named in
+  # the event, so the page can show it; `output` keeps saying `[image]`.
+  defp with_images(payload, handle, %{"content" => blocks}) when is_list(blocks) do
+    case Loom.Agent.Shots.save_all(Map.get(handle, :loom_id), blocks) do
+      [] -> payload
+      images -> Map.put(payload, :images, images)
+    end
+  end
+
+  defp with_images(payload, _handle, _block), do: payload
 
   defp describe(content) when is_binary(content), do: content
 

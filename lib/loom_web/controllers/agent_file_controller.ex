@@ -53,6 +53,20 @@ defmodule LoomWeb.AgentFileController do
     end
   end
 
+  # GET /api/agents/:id/shots/:name — an image a tool returned to the model
+  # (a screenshot it read), named by a `tool_result` event's `images`. The
+  # name is the content's hash, so it never changes: cached for good.
+  def shot(conn, %{"id" => id, "name" => name}) do
+    with true <- Agent.exists?(id), {:ok, path} <- Loom.Agent.Shots.path(id, name) do
+      conn
+      |> put_resp_header("cache-control", "private, max-age=31536000, immutable")
+      |> put_resp_content_type(MIME.from_path(path), nil)
+      |> send_file(200, path)
+    else
+      _ -> conn |> put_status(:not_found) |> json(%{error: "no such image"})
+    end
+  end
+
   # DELETE /api/agents/:id/files/:name
   def delete(conn, %{"id" => id, "name" => name}) do
     with true <- Agent.exists?(id), :ok <- Files.delete(id, name) do
