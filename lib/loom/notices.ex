@@ -66,6 +66,9 @@ defmodule Loom.Notices do
   alias Loom.Agent
 
   @name __MODULE__
+  # Sleep reports gather in one notice of this source and key; see gather/3.
+  @sleep_source "dream"
+  @sleep_key "sleep"
   @tick :timer.minutes(1)
   # The user's wall clock, as for employees and sleep: Asia/Shanghai.
   @offset 480
@@ -150,6 +153,24 @@ defmodule Loom.Notices do
 
   @doc "The notice whose own session is `chat`, or nil."
   def of_chat(chat, server \\ @name), do: GenServer.call(server, {:of_chat, chat})
+
+  @doc """
+  From a sleep notice's own session: one project's part is dealt with, so it
+  leaves the card — the brief, the replies, and every later update. `part` is
+  the project's name or its source id (`dream:p_…`); with `items` (numbers),
+  only those of its proposals go, and the part goes once none is left. The
+  notice settles when no part is left.
+  """
+  def relay_part(id, chat, part, items \\ [], server \\ @name),
+    do: GenServer.call(server, {:relay_part, id, chat, part, items})
+
+  @doc """
+  What a project's sleep left on the open sleep notice, not yet dealt with:
+  its part (`summary`, `detail`, `options`, `posted_at`), or nil. The next
+  night's sleep is shown it, to ask again what is still open or take it off.
+  """
+  def sleep_part(source_id, server \\ @name),
+    do: GenServer.call(server, {:sleep_part, source_id})
 
   @doc "The bell's chat session, made on first use."
   def session(server \\ @name), do: GenServer.call(server, :session, 30_000)
@@ -284,6 +305,15 @@ defmodule Loom.Notices do
     end
   end
 
+  def handle_call({:withdraw, "dream:" <> _ = source_id, @sleep_key}, _from, state) do
+    with %{} = n <- find_open(state, @sleep_source, @sleep_key),
+         {:ok, state} <- drop_part(state, n, source_id, [], "Withdrawn by its sleep") do
+      {:reply, :ok, changed(state)}
+    else
+      _ -> {:reply, {:error, :not_found}, state}
+    end
+  end
+
   def handle_call({:withdraw, source_id, key}, _from, state) do
     case find_open(state, source_id, key) do
       nil ->
@@ -387,6 +417,36 @@ defmodule Loom.Notices do
       nil -> {:reply, {:error, :not_found}, state}
       _ -> {:reply, {:error, "only the notice's own session can act on it"}, state}
     end
+  end
+
+  def handle_call({:relay_part, id, chat, part, items}, _from, state) do
+    case state.notices[id] do
+      %{"chat" => ^chat, "status" => "open", "parts" => [_ | _]} = n when is_binary(chat) ->
+        case drop_part(state, n, part, items, "Done in its chat") do
+          {:ok, state} -> {:reply, {:ok, view(state.notices[id])}, changed(state)}
+          error -> {:reply, error, state}
+        end
+
+      %{"chat" => ^chat, "status" => "open"} when is_binary(chat) ->
+        {:reply, {:error, "this notice has no parts; use done"}, state}
+
+      %{"chat" => ^chat} = n when is_binary(chat) ->
+        {:reply, {:ok, view(n)}, state}
+
+      nil ->
+        {:reply, {:error, :not_found}, state}
+
+      _ ->
+        {:reply, {:error, "only the notice's own session can act on it"}, state}
+    end
+  end
+
+  def handle_call({:sleep_part, source_id}, _from, state) do
+    part =
+      with %{"parts" => parts} <- find_open(state, @sleep_source, @sleep_key),
+           do: Enum.find(parts, &(&1["source"] == source_id))
+
+    {:reply, part, state}
   end
 
   def handle_call({:of_chat, chat}, _from, state) do
@@ -593,22 +653,35 @@ defmodule Loom.Notices do
   # Sleep reports, one per project a night, gather in one notice: one card
   # to go through, each project a question of its own in its session. A
   # project posting again replaces its part; the rest stay until settled.
-  @sleep_source "dream"
-  @sleep_key "sleep"
-
   defp gather(state, %{"kind" => "dream"} = source, %{"key" => @sleep_key} = attrs) do
     old = find_open(state, @sleep_source, @sleep_key)
 
     part =
       attrs
       |> Map.take(["summary", "detail", "options", "priority", "session"])
-      |> Map.merge(%{"source" => source["id"], "name" => project_name(source["name"])})
+      |> Map.merge(%{
+        "source" => source["id"],
+        "name" => project_name(source["name"]),
+        "posted_at" => state.clock.()
+      })
 
     parts =
       ((old && old["parts"]) || [])
       |> Enum.reject(&(&1["source"] == source["id"]))
       |> Kernel.++([part])
 
+    attrs =
+      attrs
+      |> Map.merge(compose(parts))
+      |> Map.merge(%{"needs" => "reply", "options" => [], "session" => nil, "anchor" => nil})
+
+    {%{"kind" => "dream", "id" => @sleep_source, "name" => "Dream"}, attrs}
+  end
+
+  defp gather(_state, source, attrs), do: {source, attrs}
+
+  # What a sleep notice shows, made from its parts.
+  defp compose(parts) do
     summary =
       parts
       |> Enum.map_join(" ｜ ", &"#{&1["name"]}: #{&1["summary"]}")
@@ -621,28 +694,86 @@ defmodule Loom.Notices do
 
     detail =
       Enum.map_join(parts, "\n\n", fn p ->
+        done =
+          case p["done_items"] do
+            [_ | _] = items -> "(done: #{Enum.join(items, ", ")})"
+            _ -> nil
+          end
+
         Enum.join(
-          Enum.reject(["### #{p["name"]}", p["summary"], p["detail"]], &is_nil/1),
+          Enum.reject(["### #{p["name"]}", p["summary"], done, p["detail"]], &is_nil/1),
           "\n\n"
         )
       end)
 
-    attrs =
-      Map.merge(attrs, %{
-        "summary" => summary,
-        "detail" => detail(detail),
-        "priority" => parts |> Enum.map(& &1["priority"]) |> Enum.min(),
-        "needs" => "reply",
-        "options" => [],
-        "session" => nil,
-        "anchor" => nil,
-        "parts" => parts
-      })
-
-    {%{"kind" => "dream", "id" => @sleep_source, "name" => "Dream"}, attrs}
+    %{
+      "summary" => summary,
+      "detail" => detail(detail),
+      "priority" => parts |> Enum.map(& &1["priority"]) |> Enum.min(),
+      "parts" => parts
+    }
   end
 
-  defp gather(_state, source, attrs), do: {source, attrs}
+  # Take one project's part, or some of its numbered proposals, off a sleep
+  # notice; the notice settles when nothing is left on it.
+  defp drop_part(state, n, which, items, note) do
+    items = Enum.filter(List.wrap(items), &is_integer/1)
+
+    case Enum.split_with(n["parts"], &part?(&1, which)) do
+      {[], _} ->
+        {:error, "no part #{inspect(which)} on this notice"}
+
+      {[part | _], rest} ->
+        left = if items == [], do: nil, else: without_items(part, items)
+
+        parts =
+          if left,
+            do: Enum.map(n["parts"], &if(&1 == part, do: left, else: &1)),
+            else: rest
+
+        if parts == [] do
+          {:ok, settle(state, n, "done", note)}
+        else
+          n = n |> Map.merge(compose(parts)) |> Map.put("updated_at", state.clock.())
+          {:ok, put_in(state.notices[n["id"]], n)}
+        end
+    end
+  end
+
+  defp part?(p, which) when is_binary(which) do
+    which = String.trim(which)
+    which in [p["name"], p["source"]] or p["source"] == "dream:" <> which
+  end
+
+  defp part?(_p, _which), do: false
+
+  # The part without those numbered proposals, or nil when none is left.
+  defp without_items(part, items) do
+    keep? = fn line -> numbered(line) not in items end
+    options = Enum.filter(part["options"] || [], keep?)
+
+    detail =
+      case part["detail"] do
+        d when is_binary(d) -> d |> String.split("\n") |> Enum.filter(keep?) |> Enum.join("\n")
+        d -> d
+      end
+
+    numbered_left? =
+      options != [] or
+        (is_binary(detail) and detail |> String.split("\n") |> Enum.any?(&numbered/1))
+
+    if numbered_left? do
+      done = Enum.sort(Enum.uniq((part["done_items"] || []) ++ items))
+      Map.merge(part, %{"options" => options, "detail" => detail, "done_items" => done})
+    end
+  end
+
+  defp numbered(line) do
+    case Regex.run(~r/^\s*(\d+)\s*[.、)）．:]/u, line) do
+      [_, n] -> String.to_integer(n)
+      _ -> nil
+    end
+  end
 
   defp project_name("Dream · " <> name), do: name
   defp project_name(name), do: name
@@ -996,7 +1127,11 @@ defmodule Loom.Notices do
               "; ",
               &"#{&1["name"]} — #{&1["session"]}#{where(&1["session"])}"
             ) <>
-            ". Carry out what the user agrees to for each project in its own working directory"
+            ". Carry out what the user agrees to for each project in its own working directory. " <>
+            "When a project's proposals are carried out or declined, take them off the card: " <>
+            "`loom-notice act #{n["id"]} done --part \"<project name>\"`, or with " <>
+            "`--items 1,3` for only some of them; the notice settles itself when no part is " <>
+            "left, so do not mark the whole notice done while another project still waits"
 
         {_, s} when is_binary(s) ->
           "from session #{s}" <>
@@ -1016,7 +1151,14 @@ defmodule Loom.Notices do
           "is its brief. Act on it with `loom-notice act #{n["id"]} …`.]",
       else:
         "[Loom: #{n["source"]["name"]} updated notice #{n["id"]}; the message above " <>
-          "is its new brief (priority #{n["priority"]}, needs: #{n["needs"]}).]"
+          "is its new brief (priority #{n["priority"]}, needs: #{n["needs"]})." <>
+          if(is_list(n["parts"]),
+            do:
+              " A project whose proposals are dealt with comes off the card with " <>
+                "`loom-notice act #{n["id"]} done --part \"<project name>\"` " <>
+                "(`--items 1,3` for some).]",
+            else: "]"
+          )
   end
 
   defp where(session) do

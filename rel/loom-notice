@@ -13,6 +13,10 @@
   loom-notice act ID approve|reject     (the bell's chat, or the notice's
   loom-notice act ID done [NOTE]          own session) for the user; done
   loom-notice act ID reply TEXT           tells the source nothing
+  loom-notice act ID done --part NAME [--items 1,3]
+                                         (a sleep notice's own session) take
+                                         one project, or some of its items,
+                                         off the card
 
 The session is LOOM_SESSION_ID, which Loom sets for every session it starts;
 the address and key are in LOOM_CLI (default ~/.loom/node-cli.json), as for
@@ -91,6 +95,8 @@ def main():
     act.add_argument("id")
     act.add_argument("action", choices=["approve", "reject", "reply", "done"])
     act.add_argument("text", nargs="*")
+    act.add_argument("--part", help="sleep notice: the project (its name) that is dealt with")
+    act.add_argument("--items", help="with --part: only these of its numbered proposals, e.g. 1,3")
     a = p.parse_args()
 
     if a.cmd == "post":
@@ -140,7 +146,14 @@ def main():
     else:
         if a.action == "reply" and not a.text:
             sys.exit("loom-notice: reply needs the text")
+        if (a.part or a.items) and a.action != "done":
+            sys.exit("loom-notice: --part and --items go with done")
+        if a.items and not a.part:
+            sys.exit("loom-notice: --items needs --part")
         body = {"id": a.id, "action": a.action, "text": " ".join(a.text)}
+        if a.part:
+            body["part"] = a.part
+            if a.items: body["items"] = a.items
         show(call("POST", "act", body)["notice"], ids=True)
 
 

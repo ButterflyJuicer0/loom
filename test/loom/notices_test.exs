@@ -373,4 +373,102 @@ defmodule Loom.NoticesTest do
     assert c["summary"] == "Dream: 1 条提议 ｜ 生活: 改了"
     assert length(Enum.filter(Notices.list(s), &(&1["status"] == "open"))) == 1
   end
+
+  describe "a sleep notice's parts" do
+    setup %{path: path} do
+      name = :"notices_parts_#{System.unique_integer([:positive])}"
+
+      start_supervised!(
+        {Notices,
+         name: name,
+         path: path <> ".parts",
+         tick: :timer.hours(24),
+         clock: fn -> @ten end,
+         notify: fn _, _, _ -> :ok end,
+         submit: fn _, _ -> :ok end,
+         ring: fn _, _, _, _ -> :ok end,
+         chat: fn n, chat -> chat || "a_chat_" <> n["id"] end},
+        id: name
+      )
+
+      on_exit(fn -> File.rm(path <> ".parts") end)
+
+      ngde = %{kind: "dream", id: "dream:p_n", name: "Dream · NGDE"}
+      life = %{kind: "dream", id: "dream:p_l", name: "Dream · 生活"}
+
+      {:ok, _} =
+        post(
+          name,
+          %{
+            summary: "3 项待定",
+            priority: 4,
+            key: "sleep",
+            session: "a_n",
+            detail: "1. 销毁 API\n2. 删令牌\n3. 提交 README",
+            options: ["1. 销毁 API", "2. 删令牌", "3. 提交 README"]
+          },
+          ngde
+        )
+
+      {:ok, n} =
+        post(
+          name,
+          %{summary: "1 条", priority: 5, key: "sleep", session: "a_l", options: ["1. 改技能"]},
+          life
+        )
+
+      %{p: name, n: n, ngde: ngde, life: life}
+    end
+
+    test "a project dealt with leaves the card, and later updates do not bring it back",
+         %{p: p, n: n, life: life} do
+      {:ok, m} = Notices.relay_part(n["id"], n["chat"], "NGDE", [], p)
+      assert m["status"] == "open"
+      assert Enum.map(m["parts"], & &1["name"]) == ["生活"]
+      refute m["summary"] =~ "NGDE"
+      refute Notices.brief(m) =~ "销毁"
+
+      {:ok, again} = post(p, %{summary: "2 条", priority: 4, key: "sleep", session: "a_l2"}, life)
+      assert again["id"] == n["id"]
+      refute Notices.brief(again) =~ "NGDE"
+
+      # The last part settles the notice.
+      {:ok, done} = Notices.relay_part(n["id"], n["chat"], "dream:p_l", [], p)
+      assert done["status"] == "done"
+    end
+
+    test "some items of a part go; the rest stay, and the part goes with its last",
+         %{p: p, n: n} do
+      {:ok, m} = Notices.relay_part(n["id"], n["chat"], "NGDE", [1, 3], p)
+      [ngde | _] = m["parts"]
+      assert ngde["options"] == ["2. 删令牌"]
+      assert ngde["detail"] == "2. 删令牌"
+      assert ngde["done_items"] == [1, 3]
+      assert m["detail"] =~ "(done: 1, 3)"
+      assert Notices.brief(m) =~ "#+ NGDE\n2. 删令牌\n#+ 生活"
+
+      {:ok, m} = Notices.relay_part(n["id"], n["chat"], "NGDE", [2], p)
+      assert Enum.map(m["parts"], & &1["name"]) == ["生活"]
+    end
+
+    test "only its own session, and only a part that is there", %{p: p, n: n} do
+      assert {:error, _} = Notices.relay_part(n["id"], "a_other", "NGDE", [], p)
+      assert {:error, msg} = Notices.relay_part(n["id"], n["chat"], "没有这个", [], p)
+      assert msg =~ "no part"
+      assert length(Notices.list(p) |> hd() |> Map.fetch!("parts")) == 2
+    end
+
+    test "a project's sleep can take back its own part, and is shown what is left",
+         %{p: p, ngde: ngde, life: life} do
+      assert %{"summary" => "3 项待定", "posted_at" => @ten} = Notices.sleep_part(ngde.id, p)
+
+      assert :ok = Notices.withdraw(ngde.id, "sleep", p)
+      assert Notices.sleep_part(ngde.id, p) == nil
+      assert [%{"status" => "open", "parts" => [%{"name" => "生活"}]}] = Notices.list(p)
+
+      assert :ok = Notices.withdraw(life.id, "sleep", p)
+      assert [%{"status" => "done", "note" => "Withdrawn by its sleep"}] = Notices.list(p)
+      assert {:error, :not_found} = Notices.withdraw(life.id, "sleep", p)
+    end
+  end
 end

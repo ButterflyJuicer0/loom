@@ -37,6 +37,15 @@ Some features are told only in the skill that uses them and in
   message: the loom-sessions skill (`skills/loom-sessions/SKILL.md`, "Sending
   into another session"). To start a new session with a brief instead, that
   is loom-handoff.
+- **The night's sleep card.** Every project's sleep report gathers in one
+  bell notice, a part (and a question) per project. Its session takes a
+  project off the card once that project's proposals are carried out or
+  declined — `loom-notice act ID done --part "<project>"`, or `--items 1,3`
+  for some of them — and the notice settles when no part is left; later
+  updates from other projects no longer bring a done part back. Each night a
+  project's sleep is shown what it still has on the card, carries what is
+  still open into its new post, or takes the part off with
+  `loom-notice withdraw sleep` (`lib/loom/notices.ex`, `Loom.Dream.Prompt`).
 - **Which engine a session runs on.** Every row in the sidebar shows the
   engine's icon — Claude Code, Codex or Kiro — after the status dot, with its
   name on hover (`BackendIcon` in `frontend/src/Sidebar.tsx`). An idle row
