@@ -16,6 +16,8 @@ defmodule LoomWeb.LobbyChannel do
     - "project_removed" : `%{id: _}`, when a project is deleted
     - "employee" : one virtual employee (`Loom.Employees.view/1`), when it changes
     - "employee_removed" : `%{id: _}`, when one is let go
+    - "team"             : a team of employees, whenever it or its tasks change
+    - "team_removed"     : `%{id: _}`
     - "notices"  : `%{notices: [notice]}`, the whole bell (`Loom.Notices`),
                    whenever it changes
     - "todos"    : `%{todos: [todo]}`, the user's to-dos, likewise
@@ -51,6 +53,7 @@ defmodule LoomWeb.LobbyChannel do
        nodes: Loom.Nodes.list(),
        projects: Enum.map(Loom.Projects.list(), &Loom.Projects.view/1),
        employees: Loom.Employees.list(),
+       teams: Loom.Employees.teams(),
        notices: Loom.Notices.list(),
        todos: Loom.Notices.todos(),
        auth_pending: Loom.Auth.pending()
@@ -92,6 +95,16 @@ defmodule LoomWeb.LobbyChannel do
 
   def handle_info({:employee_summary, employee}, socket) do
     push(socket, "employee", employee)
+    {:noreply, socket}
+  end
+
+  def handle_info({:team_summary, team}, socket) do
+    push(socket, "team", team)
+    {:noreply, socket}
+  end
+
+  def handle_info({:team_removed, id}, socket) do
+    push(socket, "team_removed", %{id: id})
     {:noreply, socket}
   end
 

@@ -87,6 +87,13 @@ defmodule LoomWeb.Router do
     post "/dreams/:scope/undo", DreamController, :undo
     get "/dreams/:scope/memories", DreamController, :memories
 
+    get "/teams", TeamController, :index
+    post "/teams", TeamController, :create
+    patch "/teams/:id", TeamController, :update
+    delete "/teams/:id", TeamController, :delete
+    post "/teams/:id/tasks", TeamController, :add_task
+    patch "/teams/:id/tasks/:task", TeamController, :change_task
+    delete "/teams/:id/tasks/:task", TeamController, :delete_task
     get "/employees", EmployeeController, :index
     post "/employees", EmployeeController, :create
     post "/employees/setup", EmployeeController, :setup

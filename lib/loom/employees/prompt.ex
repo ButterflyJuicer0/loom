@@ -270,6 +270,7 @@ defmodule Loom.Employees.Prompt do
 
     #{fresh(ctx)}
     #{once(:standing, e, ctx)}
+    #{once(:team, e, ctx)}
     #{inbox(e["inbox"])}
     #{once(:notices, e, ctx)}
     #{once(:settled, e, ctx)}
@@ -286,6 +287,7 @@ defmodule Loom.Employees.Prompt do
   def marks(e, ctx) do
     %{
       "standing" => :erlang.phash2(standing(e, Map.put(ctx, :spent, 0))),
+      "team" => :erlang.phash2(ctx[:team] || ""),
       "notices" => :erlang.phash2(notices(ctx[:notices] || [])),
       "settled" => :erlang.phash2(settled(ctx[:settled] || []))
     }
@@ -305,6 +307,7 @@ defmodule Loom.Employees.Prompt do
   end
 
   defp section(:standing, e, ctx), do: standing(e, ctx)
+  defp section(:team, _e, ctx), do: ctx[:team] || ""
   defp section(:notices, _e, ctx), do: notices(ctx[:notices] || [])
   defp section(:settled, _e, ctx), do: settled(ctx[:settled] || [])
 
@@ -317,6 +320,10 @@ defmodule Loom.Employees.Prompt do
     - Budget today: #{Loom.Employees.amount(e, ctx.spent)} used of #{Loom.Employees.amount(e, ctx.cap)} — #{Loom.Employees.amount(e, max(ctx.cap - ctx.spent, 0))} left
     """
   end
+
+  defp same(:team, _e, _ctx),
+    do:
+      "## Your team\n\nTeammates and the team's tasks are as in your last wake-up (also in `.employee/status.md`).\n"
 
   defp same(:notices, _e, _ctx),
     do: "## Your reports still open in the boss's bell\n\nThe same as in your last wake-up.\n"
@@ -377,6 +384,7 @@ defmodule Loom.Employees.Prompt do
     Written by Loom at #{date_time(ctx.now, ctx.offset)}. Do not edit.
 
     #{standing(e, ctx)}
+    #{ctx[:team] || ""}
     """
   end
 

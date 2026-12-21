@@ -67,6 +67,7 @@ defmodule Loom.Employees do
   alias Loom.Agent
   alias Loom.Agent.Guard
   alias Loom.Employees.{Card, Prompt}
+  alias Loom.Employees.Teams
 
   @name __MODULE__
   @tick :timer.minutes(1)
@@ -185,6 +186,26 @@ defmodule Loom.Employees do
   def review_kpi(id, kpi_id, accept?, note, server \\ @name),
     do: GenServer.call(server, {:review_kpi, id, kpi_id, accept?, note})
 
+  @doc "The teams, oldest first: see `Loom.Employees.Teams`."
+  def teams(server \\ @name), do: GenServer.call(server, :teams)
+
+  def create_team(attrs, server \\ @name), do: GenServer.call(server, {:create_team, attrs})
+
+  def update_team(id, attrs, server \\ @name),
+    do: GenServer.call(server, {:update_team, id, attrs})
+
+  def delete_team(id, server \\ @name), do: GenServer.call(server, {:delete_team, id})
+
+  @doc "A team task from the boss; `change_task/4` and `delete_task/3` likewise."
+  def add_task(team_id, attrs, server \\ @name),
+    do: GenServer.call(server, {:add_task, team_id, attrs})
+
+  def change_task(team_id, task_id, attrs, server \\ @name),
+    do: GenServer.call(server, {:change_task, team_id, task_id, attrs})
+
+  def delete_task(team_id, task_id, server \\ @name),
+    do: GenServer.call(server, {:delete_task, team_id, task_id})
+
   @doc "The boss profile: `%{\"id\", \"text\", \"by\", \"by_name\", \"at\"}`, oldest first."
   def boss(server \\ @name), do: GenServer.call(server, :boss)
 
@@ -257,7 +278,7 @@ defmodule Loom.Employees do
     path = Keyword.get(opts, :path, path())
     Phoenix.PubSub.subscribe(Loom.PubSub, Agent.turns_topic())
     tick = Keyword.get(opts, :tick) || Application.get_env(:loom, __MODULE__, [])[:tick] || @tick
-    {employees, boss} = load(path)
+    {employees, boss, teams} = load(path)
 
     state = %{
       path: path,
@@ -265,6 +286,8 @@ defmodule Loom.Employees do
       timer: nil,
       employees: employees,
       boss: boss,
+      # By id: see `Loom.Employees.Teams`.
+      teams: teams,
       # Off under test, where the tick is driven by hand.
       run: Keyword.get(opts, :run, Application.get_env(:loom, __MODULE__, [])[:run] != false)
     }
@@ -281,6 +304,70 @@ defmodule Loom.Employees do
   end
 
   def handle_call(:boss, _from, state), do: {:reply, state.boss, state}
+
+  def handle_call(:teams, _from, state) do
+    {:reply, state.teams |> Map.values() |> Enum.sort_by(& &1["created_at"]), state}
+  end
+
+  def handle_call({:create_team, attrs}, _from, state) do
+    case Teams.new(attrs, state.employees, now()) do
+      {:ok, team} -> {:reply, {:ok, team}, put_team(state, team)}
+      error -> {:reply, error, state}
+    end
+  end
+
+  def handle_call({:update_team, id, attrs}, _from, state) do
+    with {:ok, team} <- fetch_team(state, id),
+         {:ok, team} <- Teams.change(team, attrs, state.employees) do
+      {:reply, {:ok, team}, put_team(state, team)}
+    else
+      error -> {:reply, error, state}
+    end
+  end
+
+  def handle_call({:delete_team, id}, _from, state) do
+    with {:ok, team} <- fetch_team(state, id) do
+      state = %{state | teams: Map.delete(state.teams, id)}
+      save(state)
+      Phoenix.PubSub.broadcast(Loom.PubSub, Agent.lobby_topic(), {:team_removed, id})
+      # Its members are on their own again, and their files say so.
+      for m <- team["member_ids"], e = state.employees[m], do: write_files(e, state.boss, nil)
+      {:reply, :ok, state}
+    else
+      error -> {:reply, error, state}
+    end
+  end
+
+  def handle_call({:add_task, team_id, attrs}, _from, state) do
+    with {:ok, team} <- fetch_team(state, team_id),
+         {:ok, team, _task, notes} <- Teams.add_task(team, attrs, "boss", state.employees, now()) do
+      {:reply, {:ok, team}, state |> put_team(team) |> tell(notes)}
+    else
+      error -> {:reply, error, state}
+    end
+  end
+
+  def handle_call({:change_task, team_id, task_id, attrs}, _from, state) do
+    with {:ok, team} <- fetch_team(state, team_id),
+         {:ok, team, _task, notes, refused} <-
+           Teams.change_task(team, task_id, attrs, "boss", state.employees, now()) do
+      case refused do
+        [] -> {:reply, {:ok, team}, state |> put_team(team) |> tell(notes)}
+        [why | _] -> {:reply, {:error, why}, state}
+      end
+    else
+      error -> {:reply, error, state}
+    end
+  end
+
+  def handle_call({:delete_task, team_id, task_id}, _from, state) do
+    with {:ok, team} <- fetch_team(state, team_id),
+         {:ok, team} <- Teams.delete_task(team, task_id) do
+      {:reply, {:ok, team}, put_team(state, team)}
+    else
+      error -> {:reply, error, state}
+    end
+  end
 
   def handle_call({:add_boss, text}, _from, state) do
     case boss_text(text) do
@@ -351,6 +438,13 @@ defmodule Loom.Employees do
       state = %{state | employees: Map.delete(state.employees, id)}
       save(state)
       Phoenix.PubSub.broadcast(Loom.PubSub, Agent.lobby_topic(), {:employee_removed, id})
+
+      state =
+        case team_of(state, id) do
+          nil -> state
+          team -> put_team(state, Teams.without(team, id))
+        end
+
       {:reply, :ok, state}
     else
       error -> {:reply, error, state}
@@ -536,11 +630,15 @@ defmodule Loom.Employees do
   def run(state, id, now) do
     case state.employees[id] do
       nil -> state
-      e -> put(state, e |> turn_over_chat(now) |> step(now, state.boss))
+      e -> put(state, e |> turn_over_chat(now) |> step(now, around(state, e)))
     end
   end
 
-  defp step(%{"paused" => true} = e, _now, _boss), do: e
+  # What a wake-up is told beyond the employee's own record: the boss profile,
+  # and its team as it stands.
+  defp around(state, e), do: %{boss: state.boss, team: team_brief(state, e)}
+
+  defp step(%{"paused" => true} = e, _now, _around), do: e
 
   defp step(e, now, boss) do
     e = refresh_station(e)
@@ -612,7 +710,7 @@ defmodule Loom.Employees do
 
   defp wake_up(e, reason, now, boss) do
     with {:ok, e} <- e |> turn_over(now) |> ensure_sessions(),
-         ctx = Map.put(context(e, boss, now), :sent, sent(e)),
+         ctx = Map.put(context(e, boss.boss, now), :sent, sent(e)) |> Map.put(:team, boss.team),
          prompt = Prompt.wake(e, reason, ctx),
          {:ok, _} <-
            Agent.submit(e["work_session"], Prompt.display(e, reason, now, @offset),
@@ -784,6 +882,12 @@ defmodule Loom.Employees do
     card = Card.parse(text)
 
     e = e |> count_turn(now) |> apply_kpis(card) |> apply_added(card) |> heard(card, kind)
+
+    # Its team's tasks are not in its record: `put/2` applies them.
+    e =
+      if Map.has_key?(card, "tasks") or Map.has_key?(card, "task_add"),
+        do: Map.put(e, "team_card", Map.take(card, ["tasks", "task_add"])),
+        else: e
 
     blocked(e)
 
@@ -1388,7 +1492,7 @@ defmodule Loom.Employees do
         })
 
       File.mkdir_p!(workspace(id))
-      write_files(e, state.boss)
+      write_files(e, state.boss, nil)
 
       with {:ok, chat} <- start_session(e, "employee_chat"),
            {:ok, work} <- start_session(e, "employee_work") do
@@ -1635,6 +1739,26 @@ defmodule Loom.Employees do
     end)
   end
 
+  # What its card said of the team's tasks, applied once it is kept itself.
+  defp put(state, %{"team_card" => card} = e) do
+    state = put(state, Map.delete(e, "team_card"))
+
+    case team_of(state, e["id"]) do
+      nil ->
+        state
+
+      team ->
+        {team, notes, refused} = Teams.apply_card(team, e["id"], card, state.employees, now())
+
+        notes =
+          if refused == [],
+            do: notes,
+            else: notes ++ [{e["id"], "Loom did not apply these team-task changes of yours: " <> Enum.join(refused, "; ")}]
+
+        state |> put_team(team) |> tell(notes)
+    end
+  end
+
   defp put(state, e) do
     old = state.employees[e["id"]]
     e = Map.delete(e, "boss_new")
@@ -1642,11 +1766,63 @@ defmodule Loom.Employees do
 
     if old != e do
       save(state)
-      write_files(e, state.boss)
+      write_files(e, state.boss, team_brief(state, e))
       Phoenix.PubSub.broadcast(Loom.PubSub, Agent.lobby_topic(), {:employee_summary, view(e)})
     end
 
     state
+  end
+
+  # ── Teams ───────────────────────────────────────────────────────────────
+
+  defp fetch_team(state, id) do
+    case state.teams[id] do
+      nil -> {:error, :not_found}
+      team -> {:ok, team}
+    end
+  end
+
+  defp team_of(state, employee_id),
+    do: Enum.find_value(state.teams, fn {_, t} -> if employee_id in t["member_ids"], do: t end)
+
+  defp team_brief(state, e) do
+    case team_of(state, e["id"]) do
+      nil -> nil
+      team -> Teams.brief(team, e["id"], state.employees)
+    end
+  end
+
+  # Kept, written, told to the page, and mirrored in its members' files. An
+  # employee is in one team: joining this one leaves any other.
+  defp put_team(state, team) do
+    old = state.teams[team["id"]]
+
+    others =
+      for {id, t} <- state.teams,
+          id != team["id"],
+          Enum.any?(team["member_ids"], &(&1 in t["member_ids"])),
+          do: Enum.reduce(team["member_ids"], t, &Teams.without(&2, &1))
+
+    teams = Enum.reduce([team | others], state.teams, &Map.put(&2, &1["id"], &1))
+    state = %{state | teams: teams}
+    save(state)
+
+    for t <- [team | others],
+        do: Phoenix.PubSub.broadcast(Loom.PubSub, Agent.lobby_topic(), {:team_summary, Teams.view(t)})
+
+    touched = Enum.uniq(team["member_ids"] ++ ((old && old["member_ids"]) || []))
+    for id <- touched, e = state.employees[id], do: write_files(e, state.boss, team_brief(state, e))
+    state
+  end
+
+  # A line each for members to read at their next wake-up.
+  defp tell(state, notes) do
+    Enum.reduce(notes, state, fn {id, text}, state ->
+      case state.employees[id] do
+        nil -> state
+        e -> put(state, note(e, text))
+      end
+    end)
   end
 
   # ── The workstation ─────────────────────────────────────────────────────
@@ -1800,7 +1976,7 @@ defmodule Loom.Employees do
   # the chats (but the one it was heard in), which see no wake-up.
   defp boss_changed(state, changes, from) do
     save(state)
-    Enum.each(Map.values(state.employees), &write_files(&1, state.boss))
+    Enum.each(Map.values(state.employees), &write_files(&1, state.boss, team_brief(state, &1)))
     write_boss(state.boss)
 
     text =
@@ -1887,7 +2063,7 @@ defmodule Loom.Employees do
 
   # Its system prompts, which a session reads as it starts (see
   # `Loom.Employees.Prompt.system/2`), and the mirror of where it stands.
-  defp write_files(e, boss) do
+  defp write_files(e, boss, team) do
     File.mkdir_p!(Path.join(workspace(e["id"]), ".employee"))
     if is_binary(e["chat_session"]), do: write_guard(e, e["chat_session"], "employee_chat")
     if is_binary(e["work_session"]), do: write_guard(e, e["work_session"], "employee_work")
@@ -1916,7 +2092,8 @@ defmodule Loom.Employees do
         workspace: workspace(e["id"]),
         today: today(now),
         week: week(now),
-        boss: boss
+        boss: boss,
+        team: team
       })
     )
   rescue
@@ -1926,14 +2103,15 @@ defmodule Loom.Employees do
   defp load(path) do
     with {:ok, body} <- File.read(path),
          {:ok, %{"employees" => list} = all} when is_list(list) <- Jason.decode(body) do
-      {Map.new(list, fn e -> {e["id"], upgrade(Map.merge(@defaults, e))} end), all["boss"] || []}
+      teams = for %{"id" => id} = t <- all["teams"] || [], into: %{}, do: {id, t}
+      {Map.new(list, fn e -> {e["id"], upgrade(Map.merge(@defaults, e))} end), all["boss"] || [], teams}
     else
       {:error, :enoent} ->
-        {%{}, []}
+        {%{}, [], %{}}
 
       other ->
         Logger.error("Loom.Employees cannot read #{path} (#{inspect(other)}); starting over")
-        {%{}, []}
+        {%{}, [], %{}}
     end
   end
 
@@ -1950,7 +2128,12 @@ defmodule Loom.Employees do
     File.mkdir_p!(Path.dirname(state.path))
     tmp = state.path <> ".tmp"
     list = state.employees |> Map.values() |> Enum.sort_by(& &1["created_at"])
-    File.write!(tmp, Jason.encode_to_iodata!(%{employees: list, boss: state.boss}, pretty: true))
+    teams = state.teams |> Map.values() |> Enum.sort_by(& &1["created_at"])
+
+    File.write!(
+      tmp,
+      Jason.encode_to_iodata!(%{employees: list, boss: state.boss, teams: teams}, pretty: true)
+    )
     File.rename!(tmp, state.path)
     state
   end

@@ -39,6 +39,8 @@ defmodule Loom.Employees.Card do
     |> keep("summary", &is_binary/1)
     |> keep("kpis", &is_list/1)
     |> keep("kpi_add", &is_list/1)
+    |> keep("tasks", &is_list/1)
+    |> keep("task_add", &is_list/1)
     |> keep("wake_now", &is_boolean/1)
     |> keep("note_for_work", &is_binary/1)
     |> keep("report", fn r ->
@@ -49,7 +51,8 @@ defmodule Loom.Employees.Card do
     |> keep("withdraw", &(is_list(&1) and Enum.all?(&1, fn k -> is_binary(k) end)))
     |> keep("boss", &is_list/1)
     |> Map.take(
-      ~w(next wake_at sleep_minutes summary kpis kpi_add wake_now note_for_work report withdraw boss)
+      ~w(next wake_at sleep_minutes summary kpis kpi_add tasks task_add wake_now note_for_work report
+         withdraw boss)
     )
   end
 

@@ -18,6 +18,7 @@ import { focused, isOpen, PROJECTS_SECTION, Sidebar, sidebarGroups, sidebarOrder
 import { ProjectPage, type ProjectTab } from "./ProjectPage"
 import { isDream, scopeOf, Sleep, type SleepTab } from "./Sleep"
 import { EmployeePage, HireDialog, isEmployeeSession, type EmployeeTab } from "./Employees"
+import { TeamDialog, TeamPage, teamOf } from "./Team"
 import { Terminal } from "./Terminal"
 // noVNC is only for the browser pane, so it loads when that is first opened.
 const Browser = lazy(() => import("./Browser").then((m) => ({ default: m.Browser })))
@@ -146,6 +147,9 @@ function App() {
     employees,
     upsertEmployee,
     dropEmployee,
+    teams,
+    upsertTeam,
+    dropTeam,
     notices,
     upsertNotice,
     todos,
@@ -388,7 +392,15 @@ function App() {
 
   // The main column shows the active session, or the Tasks page or a
   // project's page instead.
-  const [view, setView] = useState<"chat" | "tasks" | "project">("chat")
+  const [view, setView] = useState<"chat" | "tasks" | "project" | "team">("chat")
+  // The team whose page is showing, and the one in the dialog ("new" to make one).
+  const [teamPage, setTeamPage] = useState<string | null>(null)
+  const [teamDialog, setTeamDialog] = useState<string | "new" | null>(null)
+  const openTeam = (id: string) => {
+    setTeamPage(id)
+    setView("team")
+    setDrawerOpen(false)
+  }
   const [projectPage, setProjectPage] = useState<string | null>(null)
   // Kept across projects and visits: back from a chat, the tab it was on.
   const [projectTab, setProjectTab] = useState<ProjectTab>("files")
@@ -724,6 +736,7 @@ function App() {
   const activeProject = active?.project_id ? projects.find((p) => p.id === active.project_id) : undefined
   // By its sessions rather than `employee_id`: a summary from an older
   // server, or an older route, may not carry it.
+  const shownTeam = teams.find((team) => team.id === teamPage)
   const activeEmployee =
     (active && employees.find((e) => e.chat_session === active.id || e.work_session === active.id)) ?? null
 
@@ -795,6 +808,13 @@ function App() {
       }}
       activeEmployeeId={view === "chat" ? (activeEmployee?.id ?? null) : null}
       onOpenEmployee={(id) => openEmployee(id, "updates")}
+      teams={teams}
+      activeTeamId={view === "team" ? teamPage : null}
+      onOpenTeam={openTeam}
+      onNewTeam={() => {
+        setTeamDialog("new")
+        setDrawerOpen(false)
+      }}
       onHire={() => {
         setHiring(true)
         setDrawerOpen(false)
@@ -879,6 +899,20 @@ function App() {
               onArchive={(id, archived) => change(id, { archived })}
               onDelete={remove}
             />
+          ) : view === "team" && shownTeam ? (
+            <TeamPage
+              key={shownTeam.id}
+              team={shownTeam}
+              employees={employees}
+              projects={projects}
+              showSidebarButton={narrow || !sidebarOpen}
+              onToggleSidebar={() => (narrow ? setDrawerOpen(true) : setSidebarOpen(true))}
+              onOpenEmployee={(id) => openEmployee(id, "updates")}
+              onOpenProject={openProject}
+              onEdit={() => setTeamDialog(shownTeam.id)}
+              onUpsertTeam={upsertTeam}
+              onUpsertEmployee={upsertEmployee}
+            />
           ) : view === "tasks" ? (
             <Tasks
               showSidebarButton={narrow || !sidebarOpen}
@@ -889,6 +923,8 @@ function App() {
             <EmployeePage
               key={activeEmployee.id}
               employee={activeEmployee}
+              team={teamOf(teams, activeEmployee.id)}
+              onOpenTeam={openTeam}
               chatSession={everything.find((s) => s.id === activeEmployee.chat_session)}
               workSession={everything.find((s) => s.id === activeEmployee.work_session)}
               tab={employeeTab ?? (active.kind === "employee_work" ? "updates" : "chat")}
@@ -1097,6 +1133,23 @@ function App() {
             if (projectDialog === "new") openProject(project.id)
           }}
           onClose={() => setProjectDialog(null)}
+        />
+      )}
+      {teamDialog && (
+        <TeamDialog
+          team={teams.find((team) => team.id === teamDialog) ?? null}
+          teams={teams}
+          employees={employees}
+          projects={projects}
+          onSaved={(team) => {
+            upsertTeam(team)
+            if (teamDialog === "new") openTeam(team.id)
+          }}
+          onDeleted={(id) => {
+            dropTeam(id)
+            setView("chat")
+          }}
+          onClose={() => setTeamDialog(null)}
         />
       )}
       {hiring && (

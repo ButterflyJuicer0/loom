@@ -1,0 +1,507 @@
+/* A team of virtual employees: its page (Team.tsx), and its rows in the
+   sidebar. Colours are the theme's; the page stands on the employee page's
+   own chrome (Employees.css). */
+
+/* ── The sidebar ─────────────────────────────────────────────────────── */
+
+.emp-row.team-row {
+  gap: 6px;
+  padding-left: 8px;
+  font-weight: 600;
+}
+
+.team-fold {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 1.25rem;
+  height: 1.25rem;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--fg-dim);
+  cursor: pointer;
+}
+
+.team-fold svg {
+  width: 0.875rem;
+  height: 0.875rem;
+  transition: transform 0.12s;
+}
+
+.team-fold.open svg {
+  transform: rotate(90deg);
+}
+
+.team-row-count {
+  flex: none;
+  color: var(--fg-dim);
+  font-size: 0.75rem;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+
+.team-row-needs {
+  flex: none;
+  min-width: 1.125rem;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: var(--red);
+  color: var(--bg);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  line-height: 1.125rem;
+  text-align: center;
+}
+
+.emp-row.in-team {
+  margin-left: 14px;
+}
+
+/* ── The page ────────────────────────────────────────────────────────── */
+
+.team-title-icon {
+  flex: none;
+  width: 1.125rem;
+  height: 1.125rem;
+  color: var(--fg-dim);
+}
+
+.team-page .team-edit {
+  margin-left: auto;
+}
+
+.team-bar {
+  padding-top: 2px;
+}
+
+.team-needs {
+  padding: 1px 8px;
+  border-radius: 10px;
+  border: 1px solid var(--red);
+  color: var(--red);
+  font-size: 0.8125rem;
+  white-space: nowrap;
+}
+
+.team-needs.check {
+  border-color: var(--line);
+  color: var(--fg);
+}
+
+.emp-column.team-column {
+  max-width: 72rem;
+}
+
+.team-goal {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  margin: 0;
+  color: var(--fg-dim);
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
+.team-project,
+.team-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 1px 9px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--fg);
+  font: inherit;
+  font-size: 0.8125rem;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.team-project:hover,
+.team-link:hover {
+  background: var(--bg-card);
+}
+
+.team-link svg {
+  width: 0.8125rem;
+  height: 0.8125rem;
+  color: var(--fg-dim);
+}
+
+/* Members: a card each, as many across as fit. */
+
+.team-members {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+  gap: 10px;
+}
+
+.team-member {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+  padding: 11px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--bg-card);
+  color: var(--fg);
+  font: inherit;
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  text-align: left;
+  cursor: pointer;
+}
+
+.team-member:hover {
+  border-color: var(--fg-dim);
+}
+
+.team-member.needs {
+  border-color: var(--red);
+}
+
+.team-member-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.team-member-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.team-member-status {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+
+.team-member-status.green {
+  color: var(--green);
+}
+
+.team-member-status.red {
+  color: var(--red);
+}
+
+.team-member-status.dim {
+  color: var(--fg-dim);
+}
+
+.team-member-role,
+.team-member-last,
+.team-member-kpi-title {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+.team-member-needs {
+  color: var(--red);
+}
+
+.team-member-kpi {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin-top: 2px;
+}
+
+.team-member-kpi .kpi-track {
+  width: 100%;
+}
+
+/* The board. */
+
+.team-board-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-top: 14px;
+}
+
+.team-board-head .emp-section {
+  margin: 0;
+  margin-right: auto;
+}
+
+.team-by {
+  display: inline-flex;
+  gap: 4px;
+}
+
+.team-board {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(11rem, 1fr));
+  gap: 8px;
+  align-items: start;
+  overflow-x: auto;
+  padding-bottom: 6px;
+}
+
+.team-col {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+
+.team-col h3,
+.team-person h3 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 2px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.team-col.review h3,
+.team-col.blocked h3 {
+  color: var(--fg);
+}
+
+.team-card {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  padding: 8px 9px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--bg-card);
+  color: var(--fg);
+  font: inherit;
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  text-align: left;
+  cursor: pointer;
+}
+
+.team-card:hover {
+  border-color: var(--fg-dim);
+}
+
+.team-card.blocked {
+  border-left: 3px solid var(--red);
+}
+
+.team-card.review {
+  border-left: 3px solid var(--green);
+}
+
+.team-card.done .team-card-title {
+  color: var(--fg-dim);
+}
+
+.team-card-title {
+  overflow-wrap: anywhere;
+}
+
+.team-card-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 8px;
+  color: var(--fg-dim);
+  font-size: 0.75rem;
+}
+
+.team-card-owner {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--fg);
+}
+
+.team-card-owner .emp-avatar.sm {
+  width: 1.0625rem;
+  height: 1.0625rem;
+  font-size: 0.5625rem;
+}
+
+.team-card-note {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--fg-dim);
+  font-size: 0.75rem;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+.team-chip {
+  padding: 0 7px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  color: var(--fg);
+  white-space: nowrap;
+}
+
+.team-chip.blocked {
+  border-color: var(--red);
+  color: var(--red);
+}
+
+.team-chip.review {
+  border-color: var(--green);
+  color: var(--green);
+}
+
+.team-more {
+  padding: 2px 4px;
+  font-size: 0.75rem;
+}
+
+/* By person: a section each. */
+
+.team-people {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.team-person h3 .emp-dim {
+  font-weight: 400;
+}
+
+.team-person-add {
+  margin-left: auto;
+}
+
+.team-person-tasks {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+  gap: 6px;
+}
+
+/* The dialogs. */
+
+.team-review {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--bg-card);
+  font-size: 0.85rem;
+}
+
+.team-review > span {
+  flex: 1 1 10rem;
+}
+
+.team-pick {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.team-pick > span {
+  color: var(--fg-dim);
+  font-size: 0.8125rem;
+}
+
+.project-form label.team-pick-row {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  min-height: 2rem;
+  padding: 2px 4px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.project-form label.team-pick-row:hover {
+  background: var(--bg-card);
+}
+
+.project-form label.team-pick-row input {
+  flex: none;
+  width: auto;
+  margin: 0;
+}
+
+.team-pick-name {
+  flex: none;
+  color: var(--fg);
+  font-size: 0.875rem;
+}
+
+.team-pick-role {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 0.75rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* A phone: one column of members; the board scrolls sideways, a column and
+   a bit to a screen, so the next one is seen to be there. */
+@media (max-width: 720px) {
+  .team-members {
+    grid-template-columns: 1fr;
+  }
+
+  .team-board {
+    grid-template-columns: repeat(5, 78vw);
+    margin: 0 -16px;
+    padding: 0 16px 8px;
+    scroll-snap-type: x proximity;
+  }
+
+  .team-col {
+    scroll-snap-align: center;
+  }
+
+  /* Nothing in it: not worth a swipe. */
+  .team-col.is-empty {
+    display: none;
+  }
+
+  .team-board {
+    grid-auto-flow: column;
+    grid-auto-columns: 78vw;
+    grid-template-columns: none;
+  }
+
+  .team-person-tasks {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* On a member's page the bar is one tight row on a phone: the mark alone. */
+@media (max-width: 720px) {
+  .team-link span {
+    display: none;
+  }
+
+  .team-link {
+    padding: 3px 7px;
+  }
+}

@@ -904,4 +904,151 @@ defmodule Loom.EmployeesTest do
       assert after_["pending_notes"] == before["pending_notes"]
     end
   end
+
+  describe "teams" do
+    setup %{server: server} do
+      {:ok, a} = Employees.create(%{"name" => "雀策", "role" => "策划"}, server)
+      {:ok, b} = Employees.create(%{"name" => "雀核", "role" => "服务器"}, server)
+      {:ok, team} =
+        Employees.create_team(
+          %{"name" => "麻将组", "goal" => "做一个游戏", "member_ids" => [a["id"], b["id"]]},
+          server
+        )
+
+      {:ok, a: a, b: b, team: team}
+    end
+
+    defp team(server, id), do: Enum.find(Employees.teams(server), &(&1["id"] == id))
+
+    test "a team has a name and members; an employee is in one team at most",
+         %{server: server, a: a, b: b, team: team} do
+      assert {:error, "a team needs a name"} = Employees.create_team(%{"name" => " "}, server)
+      assert {:error, "no such employee"} = Employees.create_team(%{"name" => "x", "member_ids" => ["e_nobody"]}, server)
+
+      {:ok, other} = Employees.create_team(%{"name" => "二组", "member_ids" => [b["id"]]}, server)
+      assert other["member_ids"] == [b["id"]]
+      assert team(server, team["id"])["member_ids"] == [a["id"]]
+
+      # Saved, and read back.
+      assert File.read!(:sys.get_state(server).path) =~ "二组"
+
+      assert :ok = Employees.delete_team(other["id"], server)
+      assert Enum.map(Employees.teams(server), & &1["id"]) == [team["id"]]
+    end
+
+    test "the boss's task reaches its owner's next wake-up, with the team and how to move it",
+         %{server: server, a: a, b: b, team: team} do
+      {:ok, team} =
+        Employees.add_task(
+          team["id"],
+          %{"title" => "规则引擎", "criteria" => "111 条测试全过", "owner" => "雀核"},
+          server
+        )
+
+      assert [%{"id" => "tk_" <> _ = tk, "owner" => owner, "by" => "boss", "status" => "todo"}] = team["tasks"]
+      assert owner == b["id"]
+
+      {:ok, _} = Employees.wake(b["id"], nil, server)
+      text = BackendStub.await_turn()
+      assert text =~ "## Your team: 麻将组"
+      assert text =~ "雀策 — 策划"
+      assert text =~ "the boss gave you a team task: [#{tk}] 规则引擎"
+      assert text =~ "Done when: 111 条测试全过"
+      assert text =~ ~s("task_add")
+
+      # Its status file says the same, for the chat.
+      assert File.read!(Path.join(b["workspace"], ".employee/status.md")) =~ "[#{tk}] 规则引擎"
+      # The other member sees it among the others' tasks.
+      assert File.read!(Path.join(a["workspace"], ".employee/status.md")) =~ "[#{tk}] 规则引擎 — 雀核, todo"
+    end
+
+    test "the owner's done is ready for whoever raised it; the boss accepts or sends back",
+         %{server: server, b: b, team: team} do
+      {:ok, team} = Employees.add_task(team["id"], %{"title" => "引擎", "owner" => b["id"]}, server)
+      [%{"id" => tk}] = team["tasks"]
+
+      {:ok, _} = Employees.wake(b["id"], nil, server)
+      BackendStub.await_turn()
+
+      end_turn(
+        b["work_session"],
+        card(%{"tasks" => [%{"id" => tk, "status" => "done", "note" => "测试全过"}]}),
+        server
+      )
+
+      assert [%{"status" => "review", "note" => "测试全过"}] = team(server, team["id"])["tasks"]
+
+      {:ok, team} =
+        Employees.change_task(team["id"], tk, %{"status" => "doing", "note" => "还差七对子"}, server)
+
+      assert [%{"status" => "doing"}] = team["tasks"]
+      {:ok, _} = Employees.wake(b["id"], nil, server)
+      assert BackendStub.await_turn() =~ "the boss sent your team task back (now doing): [#{tk}] 引擎 — 还差七对子"
+    end
+
+    test "a member asks a teammate, who hands it back for the asker to accept",
+         %{server: server, a: a, b: b, team: team} do
+      {:ok, _} = Employees.wake(a["id"], nil, server)
+      BackendStub.await_turn()
+
+      end_turn(
+        a["work_session"],
+        card(%{"task_add" => [%{"title" => "S3 状态机", "criteria" => "可重放", "owner" => "雀核"}]}),
+        server
+      )
+
+      assert [%{"id" => tk, "by" => by, "owner" => owner}] = team(server, team["id"])["tasks"]
+      assert {by, owner} == {a["id"], b["id"]}
+
+      {:ok, _} = Employees.wake(b["id"], nil, server)
+      assert BackendStub.await_turn() =~ "雀策 gave you a team task: [#{tk}] S3 状态机 — done when: 可重放"
+      end_turn(b["work_session"], card(%{"tasks" => [%{"id" => tk, "status" => "done"}]}), server)
+      assert [%{"status" => "review"}] = team(server, team["id"])["tasks"]
+
+      {:ok, _} = Employees.wake(a["id"], nil, server)
+      text = BackendStub.await_turn()
+      assert text =~ "雀核 says the team task you raised is ready for your check: [#{tk}] S3 状态机"
+      assert text =~ "Raised by you, waiting for your check (1)"
+      end_turn(a["work_session"], card(%{"tasks" => [%{"id" => tk, "status" => "done"}]}), server)
+      assert [%{"status" => "done"}] = team(server, team["id"])["tasks"]
+    end
+
+    test "a member cannot move a teammate's task, and is told so", %{server: server, a: a, b: b, team: team} do
+      {:ok, team} = Employees.add_task(team["id"], %{"title" => "引擎", "owner" => b["id"]}, server)
+      [%{"id" => tk}] = team["tasks"]
+
+      {:ok, _} = Employees.wake(a["id"], nil, server)
+      BackendStub.await_turn()
+
+      end_turn(
+        a["work_session"],
+        card(%{"tasks" => [%{"id" => tk, "status" => "done"}, %{"id" => "tk_nope", "status" => "doing"}]}),
+        server
+      )
+
+      assert [%{"status" => "todo"}] = team(server, team["id"])["tasks"]
+      {:ok, e} = Employees.get(a["id"], server)
+      assert e["pending_notes"] == 1
+      {:ok, _} = Employees.wake(a["id"], nil, server)
+      text = BackendStub.await_turn()
+      assert text =~ "Loom did not apply these team-task changes of yours"
+      assert text =~ "#{tk}: not your task"
+      assert text =~ "tk_nope: no such team task"
+    end
+
+    test "an unchanged team goes as one line in the next wake-up; letting a member go frees its tasks",
+         %{server: server, a: a, b: b, team: team} do
+      {:ok, team} = Employees.add_task(team["id"], %{"title" => "引擎", "owner" => b["id"]}, server)
+
+      for expected <- ["## Your team: 麻将组", "are as in your last wake-up"] do
+        {:ok, _} = Employees.wake(a["id"], nil, server)
+        assert BackendStub.await_turn() =~ expected
+        end_turn(a["work_session"], card(%{"sleep_minutes" => 600}), server)
+      end
+
+      :ok = Employees.delete(b["id"], server)
+      assert %{"member_ids" => [only], "tasks" => [%{"owner" => nil}]} = team(server, team["id"])
+      assert only == a["id"]
+    end
+  end
 end

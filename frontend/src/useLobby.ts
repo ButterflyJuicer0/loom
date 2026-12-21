@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import type { Channel } from "phoenix"
 import { getSocket } from "./socket"
-import type { AgentInfo, Device, Employee, Notice, PendingSignIn, Project, Todo } from "./api"
+import type { AgentInfo, Device, Employee, Notice, PendingSignIn, Project, Team, Todo } from "./api"
 import { stillCreating } from "./api"
 
 export type Watching = { endpoint: string; session: string | null }
@@ -22,6 +22,10 @@ type Lobby = {
   employees: Employee[]
   upsertEmployee: (employee: Employee) => void
   dropEmployee: (id: string) => void
+  // Their teams, oldest first; see `Team.tsx`.
+  teams: Team[]
+  upsertTeam: (team: Team) => void
+  dropTeam: (id: string) => void
   // The bell, newest first, pushed whole whenever it changes; see `Notices.tsx`.
   notices: Notice[]
   upsertNotice: (notice: Notice) => void
@@ -98,6 +102,19 @@ export function useLobby(enabled: boolean, watching: Watching | null = null): Lo
     })
   }, [])
 
+  const [teams, setTeams] = useState<Map<string, Team>>(new Map())
+  const upsertTeam = useCallback((team: Team) => {
+    setTeams((current) => new Map(current).set(team.id, team))
+  }, [])
+  const dropTeam = useCallback((id: string) => {
+    setTeams((current) => {
+      if (!current.has(id)) return current
+      const next = new Map(current)
+      next.delete(id)
+      return next
+    })
+  }, [])
+
   // Like a project: one process owns them and sends them in order.
   const upsertEmployee = useCallback((employee: Employee) => {
     setEmployees((current) => new Map(current).set(employee.id, employee))
@@ -149,6 +166,8 @@ export function useLobby(enabled: boolean, watching: Watching | null = null): Lo
     channel.on("project_removed", ({ id }: { id: string }) => dropProject(id))
     channel.on("employee", upsertEmployee)
     channel.on("employee_removed", ({ id }: { id: string }) => dropEmployee(id))
+    channel.on("team", upsertTeam)
+    channel.on("team_removed", ({ id }: { id: string }) => dropTeam(id))
     channel.on("notices", ({ notices }: { notices: Notice[] }) => setNotices(notices))
     channel.on("todos", ({ todos }: { todos: Todo[] }) => setTodos(todos))
     channel.on("auth_pending", ({ pending }: { pending: PendingSignIn[] }) => setAuthPending(pending))
@@ -162,6 +181,7 @@ export function useLobby(enabled: boolean, watching: Watching | null = null): Lo
           nodes,
           projects,
           employees,
+          teams,
           notices,
           todos,
           auth_pending,
@@ -170,6 +190,7 @@ export function useLobby(enabled: boolean, watching: Watching | null = null): Lo
           nodes: Device[]
           projects?: Project[]
           employees?: Employee[]
+          teams?: Team[]
           notices?: Notice[]
           todos?: Todo[]
           auth_pending?: PendingSignIn[]
@@ -188,6 +209,7 @@ export function useLobby(enabled: boolean, watching: Watching | null = null): Lo
         setDevices(new Map((nodes ?? []).map((d) => [d.id, d])))
         setProjects(new Map((projects ?? []).map((p) => [p.id, p])))
         setEmployees(new Map((employees ?? []).map((e) => [e.id, e])))
+        setTeams(new Map((teams ?? []).map((t) => [t.id, t])))
         setNotices(notices ?? [])
         setTodos(todos ?? [])
         setAuthPending(auth_pending ?? [])
@@ -202,7 +224,7 @@ export function useLobby(enabled: boolean, watching: Watching | null = null): Lo
       if (joined) channel.leave()
       else leaveWhenJoined = true
     }
-  }, [enabled, upsert, drop, upsertDevice, dropDevice, upsertProject, dropProject, upsertEmployee, dropEmployee])
+  }, [enabled, upsert, drop, upsertDevice, dropDevice, upsertProject, dropProject, upsertEmployee, dropEmployee, upsertTeam, dropTeam])
 
   const endpoint = watching?.endpoint
   const session = watching?.session
@@ -227,9 +249,13 @@ export function useLobby(enabled: boolean, watching: Watching | null = null): Lo
     () => [...employees.values()].sort((a, b) => a.created_at - b.created_at),
     [employees],
   )
+  const teamList = useMemo(() => [...teams.values()].sort((a, b) => a.created_at - b.created_at), [teams])
   return {
     sessions,
     employees: employeeList,
+    teams: teamList,
+    upsertTeam,
+    dropTeam,
     upsertEmployee,
     dropEmployee,
     notices,

@@ -25,7 +25,8 @@ import {
   X,
 } from "lucide-react"
 import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from "react"
-import { HOST_DEVICE, type AgentBackend, type AgentInfo, type Device, type Employee, type Notice, type Project } from "./api"
+import { HOST_DEVICE, type AgentBackend, type AgentInfo, type Device, type Employee, type Notice, type Project, type Team } from "./api"
+import { membersOf, teamCounts, teamOf } from "./Team"
 import { t } from "./i18n"
 import { Avatar, BudgetRing, short, STATUS, StatusIcon } from "./Employees"
 import { BackendIcon } from "./BackendIcon"
@@ -53,6 +54,8 @@ export const SESSIONS_SECTION = "section:sessions"
 export const WORKING_SECTION = "section:working"
 export const PINNED_SECTION = "section:pinned"
 export const EMPLOYEES_SECTION = "section:employees"
+// A team's members, hidden under its row: the key is this and the team's id.
+const TEAM_FOLDED = "team-folded:"
 // The agent sessions on the user's devices: a row per device. Starts folded.
 export const DEVICE_SESSIONS_SECTION = "section:device-sessions"
 // The foot's switches: a list, or folded to a row of their icons.
@@ -175,6 +178,12 @@ type Props = {
   activeEmployeeId: string | null
   onOpenEmployee: (id: string) => void
   onHire: () => void
+  // Their teams: the members of each under its row, the rest after. The one
+  // whose page is showing, if any.
+  teams: Team[]
+  activeTeamId: string | null
+  onOpenTeam: (id: string) => void
+  onNewTeam: () => void
   // The bell, whose button sits beside Search; see Notices.tsx.
   notices: Notice[]
   onOpenBell: () => void
@@ -272,6 +281,10 @@ export function Sidebar({
   activeEmployeeId,
   onOpenEmployee,
   onHire,
+  teams,
+  activeTeamId,
+  onOpenTeam,
+  onNewTeam,
   notices,
   onOpenBell,
 }: Props) {
@@ -318,6 +331,27 @@ export function Sidebar({
   const online = devices.filter((d) => d.online).length
   const { groups, pinned, working, recent } = sidebarGroups(sessions, projects)
   const open = (key: string) => isOpen(toggled, key)
+  // An employee's row: on its own, or indented under its team's.
+  const employeeRow = (e: Employee, inTeam: boolean) => {
+    const status = STATUS[e.status]
+    return (
+      <div
+        key={e.id}
+        className={"emp-row" + (inTeam ? " in-team" : "") + (e.id === activeEmployeeId ? " active" : "")}
+        onClick={() => onOpenEmployee(e.id)}
+        title={`${e.role ? `${e.name} — ${e.role}` : e.name}\n${t(status.label)} · ${t(e.budget_unit === "turns" ? "{spent} of {cap} turns" : "{spent} of {cap}", { spent: short(e, e.spent_today), cap: short(e, e.cap_today) })}`}
+      >
+        <Avatar employee={e} size="sm" />
+        <span className="emp-row-name">
+          {e.name}
+          {e.workstation && <span className="emp-row-station"> · {e.workstation_name}</span>}
+          {e.permissions && <span className="emp-row-station"> · {t("Restricted")}</span>}
+        </span>
+        <StatusIcon status={e.status} />
+        <BudgetRing employee={e} />
+      </div>
+    )
+  }
   // The row whose menu is open, and where its button is.
   const [menu, setMenu] = useState<{ id: string; anchor: DOMRect } | null>(null)
   const menuFor = menu && sessions.find((s) => s.id === menu.id)
@@ -506,30 +540,52 @@ export function Sidebar({
         </div>
         {open(EMPLOYEES_SECTION) && (
           <div className="nav-children">
-            {employees.map((e) => {
-              const status = STATUS[e.status]
+            {teams.map((team) => {
+              const counts = teamCounts(team, employees)
+              const folded = open(TEAM_FOLDED + team.id)
               return (
-                <div
-                  key={e.id}
-                  className={"emp-row" + (e.id === activeEmployeeId ? " active" : "")}
-                  onClick={() => onOpenEmployee(e.id)}
-                  title={`${e.role ? `${e.name} — ${e.role}` : e.name}\n${t(status.label)} · ${t(e.budget_unit === "turns" ? "{spent} of {cap} turns" : "{spent} of {cap}", { spent: short(e, e.spent_today), cap: short(e, e.cap_today) })}`}
-                >
-                  <Avatar employee={e} size="sm" />
-                  <span className="emp-row-name">
-                    {e.name}
-                    {e.workstation && <span className="emp-row-station"> · {e.workstation_name}</span>}
-                    {e.permissions && <span className="emp-row-station"> · {t("Restricted")}</span>}
-                  </span>
-                  <StatusIcon status={e.status} />
-                  <BudgetRing employee={e} />
+                <div key={team.id} className="team-group">
+                  <div
+                    className={"emp-row team-row" + (team.id === activeTeamId ? " active" : "")}
+                    onClick={() => onOpenTeam(team.id)}
+                    title={`${team.name}${team.goal ? ` — ${team.goal}` : ""}\n${t("{n} of {total} working", { n: counts.working, total: counts.members })}`}
+                  >
+                    <button
+                      className={"team-fold" + (folded ? "" : " open")}
+                      aria-expanded={!folded}
+                      title={folded ? t("Show its members") : t("Hide its members")}
+                      onClick={(ev) => {
+                        ev.stopPropagation()
+                        onToggle(TEAM_FOLDED + team.id)
+                      }}
+                    >
+                      <ChevronRight />
+                    </button>
+                    <span className="emp-row-name">{team.name}</span>
+                    {counts.needs + counts.toCheck > 0 && (
+                      <span className="team-row-needs" title={t("Waiting for you")}>
+                        {counts.needs + counts.toCheck}
+                      </span>
+                    )}
+                    <span className="team-row-count" title={t("{n} of {total} working", { n: counts.working, total: counts.members })}>
+                      {counts.working}/{counts.members}
+                    </span>
+                  </div>
+                  {!folded && membersOf(team, employees).map((e) => employeeRow(e, true))}
                 </div>
               )
             })}
+            {employees.filter((e) => !teamOf(teams, e.id)).map((e) => employeeRow(e, false))}
             <button className="project-row project-new-row" onClick={onHire}>
               <UserPlus className="project-icon" />
               <span className="session-label">{t("Hire an employee")}</span>
             </button>
+            {employees.length > 1 && (
+              <button className="project-row project-new-row" onClick={onNewTeam}>
+                <Users className="project-icon" />
+                <span className="session-label">{t("New team")}</span>
+              </button>
+            )}
           </div>
         )}
 

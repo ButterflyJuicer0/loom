@@ -339,6 +339,26 @@ Some features are told only in the skill that uses them and in
   shaped like a model id is refused; one the provider does not know is
   accepted, and the next turn fails with the provider's error.
   docs/architecture.md §2.9, `Loom.Employees.switch_model/1`.
+- **Teams of employees, and their board.** Employees that work on one
+  thing can be put in a team (sidebar → Employees → *New team*, or the gear
+  on a team's page: name, goal, optional project, members). An employee is
+  in one team at most; the rest stay on their own. The sidebar lists a
+  team's members under its row; the row opens the team's page: a card per
+  member (status, current KPI, task counts, its last line; whoever needs
+  the user comes first), *Wake all* / *Pause all*, and the team's tasks as
+  a board, *By status* (To do, Doing, Blocked, To check, Done) or *By
+  person*. A task has a title, "done when", an owner, who raised it, a
+  status and a note. The user adds, hands out, accepts and sends back
+  tasks on the page; members move their own and raise tasks for each other
+  in their work cards (`tasks`, `task_add`) — a member's "done" is "To
+  check" until whoever raised it accepts. Members read a new task or a
+  change at their next wake-up, not at once (use *Wake all*, or wake the
+  one). From another session: `GET/POST /api/teams`,
+  `PATCH/DELETE /api/teams/<id>`, `POST /api/teams/<id>/tasks`,
+  `PATCH/DELETE /api/teams/<id>/tasks/<task>` — only when the user asked.
+  Not there: a team budget (budgets stay per employee), a team chat,
+  dragging cards, tasks linked to KPIs. docs/architecture.md §2.9,
+  `Loom.Employees.Teams`, `frontend/src/Team.tsx`.
 
 If the docs don't settle it, read the code: `lib/` (Elixir server),
 `frontend/src/` (UI), `node/` (loom-node). Say which you checked.

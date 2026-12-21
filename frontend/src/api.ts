@@ -1603,6 +1603,64 @@ export type EmployeeSettings = Partial<
   >
 >
 
+/**
+ * A task on a team's board (`Loom.Employees.Teams`): who owns it, who raised
+ * it ("boss" or a member's id), and where it stands. `review` is finished and
+ * waiting for whoever raised it.
+ */
+export type TeamTaskStatus = "todo" | "doing" | "blocked" | "review" | "done"
+export type TeamTask = {
+  id: string
+  title: string
+  criteria: string | null
+  owner: string | null
+  by: string
+  status: TeamTaskStatus
+  note: string | null
+  created_at: number
+  updated_at: number
+}
+
+/** A team of virtual employees: an employee is in one at most. */
+export type Team = {
+  id: string
+  name: string
+  goal: string | null
+  project_id: string | null
+  member_ids: string[]
+  tasks: TeamTask[]
+  created_at: number
+}
+
+export type TeamSettings = Partial<Pick<Team, "name" | "goal" | "project_id" | "member_ids">>
+export type TeamTaskAttrs = Partial<Pick<TeamTask, "title" | "criteria" | "owner" | "status" | "note">>
+
+const oneTeam = async (call: Promise<{ team: Team }>) => (await call).team
+
+export function createTeam(attrs: TeamSettings): Promise<Team> {
+  return oneTeam(apiCall("/api/teams", { method: "POST", body: JSON.stringify(attrs) }))
+}
+
+export function updateTeam(id: string, attrs: TeamSettings): Promise<Team> {
+  return oneTeam(apiCall(`/api/teams/${id}`, { method: "PATCH", body: JSON.stringify(attrs) }))
+}
+
+export async function deleteTeam(id: string): Promise<void> {
+  await apiCall(`/api/teams/${id}`, { method: "DELETE" })
+}
+
+export function addTeamTask(id: string, attrs: TeamTaskAttrs): Promise<Team> {
+  return oneTeam(apiCall(`/api/teams/${id}/tasks`, { method: "POST", body: JSON.stringify(attrs) }))
+}
+
+export function changeTeamTask(id: string, task: string, attrs: TeamTaskAttrs): Promise<Team> {
+  return oneTeam(apiCall(`/api/teams/${id}/tasks/${task}`, { method: "PATCH", body: JSON.stringify(attrs) }))
+}
+
+export function deleteTeamTask(id: string, task: string): Promise<Team> {
+  return oneTeam(apiCall(`/api/teams/${id}/tasks/${task}`, { method: "DELETE" }))
+}
+
 export type EmployeeReport = { file: string; kind: "daily" | "weekly"; title: string; mtime: number; size: number }
 
 const one = async (call: Promise<{ employee: Employee }>) => (await call).employee

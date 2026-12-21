@@ -361,6 +361,35 @@ says when it needs the user.
   when the turn ends, saves it, and says so in the chat (`Session.note/2`)
   and to the agent (`Agent.tell/2`). Before the first message it is told the
   projects, the devices and, for a change, the employee's settings.
+- **Teams** (`Loom.Employees.Teams`, kept in `employees.json` beside the
+  employees, pushed on the lobby as `team` / `team_removed`, `/api/teams`):
+  a name, a goal, maybe a project (a link on the page, nothing more: which
+  projects a member works in is the member's own setting), and members. An
+  employee is in one team at most — joining one leaves the other — or none.
+  A team has **tasks**, its board: `title`, `criteria`, `owner` (a member,
+  or nobody), `by` (the boss, or the member who raised it), `status`
+  (`todo`, `doing`, `blocked`, `review`, `done`) and a `note`. KPIs stay
+  what the boss measures one employee by; tasks are the work the members do
+  for each other, which used to live in a file of their own keeping. The
+  boss does anything, on the page or over the API. A member moves tasks in
+  its card (`tasks`, `task_add`; either session's): its own to any status,
+  where `done` becomes `review` unless it raised the task itself; one it
+  raised to `done` (accepted) or back to `todo`/`doing`, and to another
+  owner; one nobody owns it may take. Anything else is left as it was and
+  the member is told at its next wake-up. Whoever a change concerns (a new
+  owner, the raiser of a task now in `review`, the owner of one accepted or
+  sent back) gets a line in its inbox — read at its next wake-up, which is
+  not brought forward: two employees waking each other would spend without
+  the boss in the loop. Every wake-up carries a "Your team" section
+  (`Teams.brief/3`: teammates, the member's tasks in full, the ones waiting
+  for its check, the others' in a line each, and how to move them — the
+  system prompt is fixed, so the instructions travel with the section),
+  sent whole only when it changed, like the standing section; it is in
+  `.employee/status.md` for the chat. The sidebar lists a team's members
+  under its row and the rest after; the team's page (`Team.tsx`) has a card
+  per member (status, KPI, task counts, last line of its log; who needs the
+  boss first) and the board, by status or by person. Letting an employee
+  go leaves its tasks to nobody; deleting a team deletes its tasks.
 - **Truth is `~/.loom/employees.json`.** Pushed on the lobby as `employee`
   and `employee_removed`; `/api/employees` and its `pause`, `wake`,
   `approve`, `kpis` and `reports` routes serve the page. Sleep (§2.8) leaves

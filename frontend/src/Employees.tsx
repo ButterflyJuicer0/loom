@@ -19,6 +19,7 @@ import {
   Siren,
   Undo2,
   Unplug,
+  Users,
   Wallet,
   X,
 } from "lucide-react"
@@ -54,6 +55,7 @@ import {
   type Kpi,
   type KpiAttrs,
   type Project,
+  type Team,
 } from "./api"
 import "./Employees.css"
 
@@ -165,8 +167,13 @@ export function EmployeePage({
   devices,
   chat,
   onSetupChat,
+  team,
+  onOpenTeam,
 }: {
   employee: Employee
+  // Its team, if it is in one: the bar links back to the team's page.
+  team: Team | undefined
+  onOpenTeam: (id: string) => void
   // A setup chat about this employee: where its permissions are changed.
   onSetupChat: (employeeId: string) => void
   chatSession: AgentInfo | undefined
@@ -192,7 +199,16 @@ export function EmployeePage({
       employeeSeen(employee.id).then(onUpsert, () => {})
   }, [tab, employee.attention?.at])
 
-  const bar = <EmployeeBar employee={employee} work={workSession} tab={tab} onTab={onTab} onUpsert={onUpsert} />
+  const bar = (
+    <EmployeeBar
+      employee={employee}
+      work={workSession}
+      tab={tab}
+      onTab={onTab}
+      onUpsert={onUpsert}
+      team={team && <TeamLink team={team} onOpen={() => onOpenTeam(team.id)} />}
+    />
+  )
 
   if (tab === "chat" && chatSession)
     return (
@@ -260,18 +276,31 @@ const TABS: { id: EmployeeTab; label: string; icon: ReactNode }[] = [
   { id: "settings", label: t("Settings"), icon: <SettingsIcon /> },
 ]
 
+/** Back to its team, from a member's page. */
+function TeamLink({ team, onOpen }: { team: Team; onOpen: () => void }) {
+  return (
+    <button type="button" className="team-link" onClick={onOpen} title={t("Open the team {name}", { name: team.name })}>
+      <Users />
+      <span>{team.name}</span>
+    </button>
+  )
+}
+
 function EmployeeBar({
   employee: e,
   work,
   tab,
   onTab,
   onUpsert,
+  team,
 }: {
   employee: Employee
   work: AgentInfo | undefined
   tab: EmployeeTab
   onTab: (tab: EmployeeTab) => void
   onUpsert: (employee: Employee) => void
+  // The way back to its team's page, when it is in one.
+  team?: ReactNode
 }) {
   const [error, setError] = useState<string | null>(null)
   // `shown`, what the tap will make of it, is on screen at once; the server's
@@ -311,6 +340,7 @@ function EmployeeBar({
       </div>
 
       <div className="emp-state">
+        {team}
         <span className={"emp-status " + status.tone}>
           <span className="emp-status-dot" />
           {status.label}
