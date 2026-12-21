@@ -507,6 +507,8 @@ defmodule Loom.Agent.Session do
 
   defp restore(id, meta) do
     with {:ok, backend} <- recorded_backend(meta),
+         # A restart after a crash can land mid-recompile too (see decode/3).
+         _loaded = Backend.await_loaded(Backend.impl(backend)),
          {:ok, logs} <- Store.open_logs(id),
          project = project_of(meta[:project_id]),
          {:ok, handle} <-
@@ -995,9 +997,14 @@ defmodule Loom.Agent.Session do
 
   def handle_call({:background, tool_use_id}, _from, state) do
     cond do
-      state.handle == nil -> {:reply, {:error, "nothing is running"}, state}
-      not (is_nil(tool_use_id) or task_ref?(tool_use_id)) -> {:reply, {:error, "not a tool call"}, state}
-      true -> tasks_call(state, Backend.background(state.backend, state.handle, tool_use_id))
+      state.handle == nil ->
+        {:reply, {:error, "nothing is running"}, state}
+
+      not (is_nil(tool_use_id) or task_ref?(tool_use_id)) ->
+        {:reply, {:error, "not a tool call"}, state}
+
+      true ->
+        tasks_call(state, Backend.background(state.backend, state.handle, tool_use_id))
     end
   end
 
@@ -1026,7 +1033,8 @@ defmodule Loom.Agent.Session do
     do: {:reply, {:error, "the session has no conversation yet"}, state}
 
   def handle_call(:withdraw, _from, state) do
-    with %{seq: from} = last <- Enum.find(state.transcript, &(&1.kind == :user)) || {:error, "nothing to take back"},
+    with %{seq: from} = last <-
+           Enum.find(state.transcript, &(&1.kind == :user)) || {:error, "nothing to take back"},
          {:ok, handle} <- Backend.withdraw(state.backend, state.handle) do
       {:reply, {:ok, taken_back(last)}, withdrawn(state, handle, last, from)}
     else
@@ -1235,7 +1243,7 @@ defmodule Loom.Agent.Session do
   def handle_info({:recapped, _seq, _recap}, state), do: {:noreply, state}
 
   def handle_info(message, state) do
-    case Backend.impl(state.backend).decode(state.handle, message) do
+    case decode(Backend.impl(state.backend), state.handle, message) do
       {:ok, handle, out} ->
         # Saved only once every event it produced is on disk: a node killed
         # in between then reads that output again rather than losing it.
@@ -1278,6 +1286,23 @@ defmodule Loom.Agent.Session do
   defp detach?(state) do
     state.handle != nil and match?({:stopping, _}, :init.get_status()) and
       Backend.detachable?(state.backend)
+  end
+
+  # A dev node recompiles in place (Phoenix's code reloader), and for as long as
+  # a module is being rebuilt it is not loaded: a call into it raises. That is
+  # no fault of the message, so wait for the new code and decode it then. A
+  # crash here hit every running session at once on 2026-12-21, and their
+  # restarts failing the same way took the session supervisor down.
+  defp decode(impl, handle, message, tries \\ 20) do
+    impl.decode(handle, message)
+  rescue
+    e in UndefinedFunctionError ->
+      if tries > 0 and e.module == impl and e.function == :decode and Backend.await_loaded(impl) do
+        Process.sleep(50)
+        decode(impl, handle, message, tries - 1)
+      else
+        reraise(e, __STACKTRACE__)
+      end
   end
 
   # An interrupted session stays interrupted across a restart: its queue is
@@ -1756,7 +1781,11 @@ defmodule Loom.Agent.Session do
   defp taken_back(%{payload: payload}) do
     text = payload[:text]
     files = payload[:files]
-    %{text: if(is_binary(text), do: text, else: ""), files: if(is_list(files), do: files, else: [])}
+
+    %{
+      text: if(is_binary(text), do: text, else: ""),
+      files: if(is_list(files), do: files, else: [])
+    }
   end
 
   # The backend has already let the turn go; now the transcript. The log is
@@ -1772,7 +1801,8 @@ defmodule Loom.Agent.Session do
     reply =
       Enum.find_value(transcript, 0, fn event -> event.kind in @replies && event.seq end)
 
-    text = if is_binary(last.payload[:text]), do: String.slice(last.payload.text, 0, 200), else: ""
+    text =
+      if is_binary(last.payload[:text]), do: String.slice(last.payload.text, 0, 200), else: ""
 
     state =
       %{state | logs: logs, transcript: transcript, reply_seq: reply}
