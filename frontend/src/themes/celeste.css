@@ -1680,7 +1680,7 @@ html[data-style="celeste"][data-theme] .reply.on {
 
 /* ── 14. Pages and cards: postcards ─────────────────────────────────── */
 
-html[data-style="celeste"][data-theme] :is(.task-card, .task-template, .bell-card, .work-card, .kpi-card, .emp-stat, .emp-approval, .emp-attention, .emp-report-row, .dsess-card, .switcher-card) {
+html[data-style="celeste"][data-theme] :is(.task-card, .task-template, .bell-card, .work-card, .kpi-card, .emp-stat, .emp-approval, .emp-attention, .team-member, .team-card, .team-review, .emp-report-row, .dsess-card, .switcher-card) {
   border: 6px solid transparent;
   border-radius: 0;
   border-image: var(--c-postcard) 5 fill / 10px;
@@ -1688,7 +1688,7 @@ html[data-style="celeste"][data-theme] :is(.task-card, .task-template, .bell-car
   box-shadow: none;
 }
 
-html[data-style="celeste"][data-theme] :is(.task-card, .task-template, .dsess-card, .switcher-card):hover {
+html[data-style="celeste"][data-theme] :is(.task-card, .team-member, .team-card, .task-template, .dsess-card, .switcher-card):hover {
   background: transparent;
   filter: brightness(1.04);
 }

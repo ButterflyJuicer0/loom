@@ -96,7 +96,7 @@ html[data-style="balatro"][data-theme="light"] {
    Every panel is dark and every card white, by day as at night, so the
    colours Loom's own rules read are set again inside them. */
 
-html[data-style="balatro"][data-theme] :is(.modal, .session-menu, .backend-menu, .command-menu, .effort-pop, .plus-pop, .pane-menu, .search-panel, .unsent-menu, .which-key, .composer-box, .tasks-composer-box, .queue-panel, .tool, pre.code, .code-tools, .chat-header, .question, .replies, .task-card, .task-template, .bell-card, .work-card, .kpi-card, .emp-stat, .emp-approval, .emp-attention, .emp-report-row, .emp-row, .dsess-card, .switcher-card, .sleep-bar, .share-bar, .share-dialog, .app-oops, .head-tip, .turn-line, .login-box, .file-card, .md-table td, .to-bottom, .memory-row, .boss-line, .proj-session, .tree-row, .error) {
+html[data-style="balatro"][data-theme] :is(.modal, .session-menu, .backend-menu, .command-menu, .effort-pop, .plus-pop, .pane-menu, .search-panel, .unsent-menu, .which-key, .composer-box, .tasks-composer-box, .queue-panel, .tool, pre.code, .code-tools, .chat-header, .question, .replies, .task-card, .task-template, .bell-card, .work-card, .kpi-card, .emp-stat, .emp-approval, .emp-attention, .team-member, .team-card, .team-review, .emp-report-row, .emp-row, .dsess-card, .switcher-card, .sleep-bar, .share-bar, .share-dialog, .app-oops, .head-tip, .turn-line, .login-box, .file-card, .md-table td, .to-bottom, .memory-row, .boss-line, .proj-session, .tree-row, .error) {
   --bg: #374244;
   --bg-raised: #2f3a3c;
   --bg-card: #46555a;
@@ -1975,7 +1975,7 @@ html[data-style="balatro"][data-theme] .reply.on {
 
 /* ── Pages and their cards ───────────────────────────────────────────── */
 
-html[data-style="balatro"][data-theme] :is(.task-card, .task-template, .bell-card, .work-card, .kpi-card, .emp-stat, .emp-approval, .emp-attention, .emp-report-row, .dsess-card, .switcher-card, .sleep-bar, .share-bar, .memory-row, .boss-line) {
+html[data-style="balatro"][data-theme] :is(.task-card, .task-template, .bell-card, .work-card, .kpi-card, .emp-stat, .emp-approval, .emp-attention, .team-member, .team-card, .team-review, .emp-report-row, .dsess-card, .switcher-card, .sleep-bar, .share-bar, .memory-row, .boss-line) {
   border: 2px solid transparent;
   border-image: var(--f-panel) var(--n3d2);
   border-radius: 8px;
@@ -1983,7 +1983,7 @@ html[data-style="balatro"][data-theme] :is(.task-card, .task-template, .bell-car
   box-shadow: none;
 }
 
-html[data-style="balatro"][data-theme] :is(.task-card, .bell-card, .work-card, .kpi-card, .emp-report-row, .dsess-card):hover {
+html[data-style="balatro"][data-theme] :is(.task-card, .team-member, .team-card, .bell-card, .work-card, .kpi-card, .emp-report-row, .dsess-card):hover {
   background: none;
   filter: brightness(1.12);
 }

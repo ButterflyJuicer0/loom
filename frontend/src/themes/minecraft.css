@@ -1793,7 +1793,7 @@ html[data-style="minecraft"][data-theme] :is(.segmented button.on, .emp-tab.on, 
 
 /* ── Plates: cards ────────────────────────────────────────────────────── */
 
-html[data-style="minecraft"][data-theme] :is(.task-card, .task-template, .work-card, .kpi-card, .emp-stat, .emp-approval, .emp-attention, .emp-report-row, .dsess-card, .switcher-card, .sleep-bar, .memory-row, .install-box) {
+html[data-style="minecraft"][data-theme] :is(.task-card, .task-template, .work-card, .kpi-card, .emp-stat, .emp-approval, .emp-attention, .team-member, .team-card, .team-review, .emp-report-row, .dsess-card, .switcher-card, .sleep-bar, .memory-row, .install-box) {
   border: 2px solid;
   border-color: var(--mc-plate-hi) var(--mc-plate-lo) var(--mc-plate-lo) var(--mc-plate-hi);
   border-radius: 0;
@@ -1801,7 +1801,7 @@ html[data-style="minecraft"][data-theme] :is(.task-card, .task-template, .work-c
   box-shadow: 0 0 0 2px #000000;
 }
 
-html[data-style="minecraft"][data-theme] :is(.task-card, .task-template, .kpi-card, .dsess-card, .emp-report-row):hover {
+html[data-style="minecraft"][data-theme] :is(.task-card, .team-member, .team-card, .task-template, .kpi-card, .dsess-card, .emp-report-row):hover {
   background: var(--mc-plate);
   box-shadow: 0 0 0 2px #ffffff;
 }

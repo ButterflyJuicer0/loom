@@ -609,7 +609,7 @@ html[data-style="stardew"][data-theme] :is(.modal, .session-menu, .backend-menu,
 
 /* Cards and boxes: the thinner one. */
 html[data-style="stardew"][data-theme] .tool.group,
-html[data-style="stardew"][data-theme] :is(.composer-box, .tasks-composer-box, .queue-panel, .question, .replies, .task-card, .task-template, .bell-card, .work-card, .kpi-card, .emp-stat, .emp-approval, .emp-attention, .dsess-card, .switcher-card, .sleep-bar, .share-bar, .turn-line, .app-oops) {
+html[data-style="stardew"][data-theme] :is(.composer-box, .tasks-composer-box, .queue-panel, .question, .replies, .task-card, .task-template, .bell-card, .work-card, .kpi-card, .emp-stat, .emp-approval, .emp-attention, .team-member, .team-card, .team-review, .dsess-card, .switcher-card, .sleep-bar, .share-bar, .turn-line, .app-oops) {
   border: 6px solid transparent;
   border-image: var(--sv-box) 3 / 6px stretch;
   border-radius: 0;

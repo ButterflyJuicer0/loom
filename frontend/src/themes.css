@@ -275,7 +275,7 @@ html[data-style]:not([data-style="default"]) .composer-btn.send:disabled {
 }
 
 /* Cards: tasks, notices, employees, device sessions, the phone's switcher. */
-html[data-style]:not([data-style="default"]) :is(.task-card, .task-template, .bell-card, .work-card, .kpi-card, .emp-stat, .emp-approval, .emp-attention, .emp-report-row, .dsess-card, .switcher-card, .sleep-bar) {
+html[data-style]:not([data-style="default"]) :is(.task-card, .task-template, .bell-card, .work-card, .kpi-card, .emp-stat, .emp-approval, .emp-attention, .team-member, .team-card, .team-review, .emp-report-row, .dsess-card, .switcher-card, .sleep-bar) {
   border: var(--bw) solid var(--border);
   border-radius: var(--r-lg);
   box-shadow: var(--raised);
@@ -300,4 +300,30 @@ html[data-style]:not([data-style="default"]) input[type="range"],
 html[data-style]:not([data-style="default"]) input[type="checkbox"],
 html[data-style]:not([data-style="default"]) input[type="radio"] {
   accent-color: var(--primary);
+}
+
+/* The team board (Team.tsx) in the designed themes: its cards wear the
+   theme's card, so a column is a plain lane rather than a card around
+   cards; the card's coloured left edge, which the theme's border replaces,
+   becomes a square before its title. */
+html[data-style]:not([data-style="default"]) .team-col {
+  border: none;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  padding-inline: 0;
+}
+
+html[data-style]:not([data-style="default"]) :is(.team-card.blocked, .team-card.review) .team-card-title::before {
+  content: "";
+  display: inline-block;
+  width: 0.5em;
+  height: 0.5em;
+  margin-right: 0.4em;
+  vertical-align: 0.1em;
+  background: var(--red);
+}
+
+html[data-style]:not([data-style="default"]) .team-card.review .team-card-title::before {
+  background: var(--green);
 }

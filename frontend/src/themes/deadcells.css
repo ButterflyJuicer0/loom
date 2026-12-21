@@ -1488,7 +1488,7 @@ html[data-style="deadcells"][data-theme] :is(.queue-steer, .tool-stop):hover {
 
 /* ── Cards: plates, as the Collector's rows ─────────────────────────── */
 
-html[data-style="deadcells"][data-theme] :is(.task-card, .task-template, .bell-card, .work-card, .kpi-card, .emp-stat, .emp-approval, .emp-attention, .emp-report-row, .dsess-card, .switcher-card, .sleep-bar, .queue-panel) {
+html[data-style="deadcells"][data-theme] :is(.task-card, .task-template, .bell-card, .work-card, .kpi-card, .emp-stat, .emp-approval, .emp-attention, .team-member, .team-card, .team-review, .emp-report-row, .dsess-card, .switcher-card, .sleep-bar, .queue-panel) {
   border: 1px solid color-mix(in srgb, var(--dc-rule) 55%, transparent);
   border-radius: 3px;
   background-color: var(--dc-plate);
@@ -1496,7 +1496,7 @@ html[data-style="deadcells"][data-theme] :is(.task-card, .task-template, .bell-c
   transition: none;
 }
 
-html[data-style="deadcells"][data-theme] :is(.task-card, .task-template, .bell-card, .work-card, .dsess-card, .emp-row):hover {
+html[data-style="deadcells"][data-theme] :is(.task-card, .team-member, .team-card, .task-template, .bell-card, .work-card, .dsess-card, .emp-row):hover {
   border-color: var(--dc-cyan-hi);
   box-shadow: 0 0 7px color-mix(in srgb, var(--dc-cyan-hi) 45%, transparent);
 }
