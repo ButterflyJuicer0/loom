@@ -107,6 +107,8 @@ export default {
   DIR: "文件夹",
   "{title} — the agent reads it if it needs to": "{title}（智能体会在需要时读取）",
   "Show {name}": "查看 {name}",
+  "Image from {tool}": "{tool} 返回的图片",
+  "This image could not be loaded": "这张图片加载失败",
   "Download {name}": "下载 {name}",
   "Download as a zip: {name}": "打包为 zip 下载：{name}",
   "{n} file": "{n} 个文件",

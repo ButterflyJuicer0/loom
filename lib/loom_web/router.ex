@@ -64,6 +64,7 @@ defmodule LoomWeb.Router do
     get "/agents/:id/files/:name", AgentFileController, :show
     patch "/agents/:id/files/:name", AgentFileController, :update
     delete "/agents/:id/files/:name", AgentFileController, :delete
+    get "/agents/:id/shots/:name", AgentFileController, :shot
     get "/agents/:id/output/*path", AgentOutputController, :show
     patch "/agents/:id/output/*path", AgentOutputController, :update
     delete "/agents/:id/output/*path", AgentOutputController, :delete

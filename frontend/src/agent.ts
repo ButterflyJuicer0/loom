@@ -485,7 +485,11 @@ export function isBusy(t: Transcript): boolean {
 
 // ── Timeline ───────────────────────────────────────────────────────────────
 
-export type ToolResult = { ok: boolean; output: string }
+// `images`: what the tool handed the model to look at (a screenshot it read),
+// kept by the server under the session's `shots/` (Claude Code only; see
+// `Loom.Agent.Shots`). Absent when there were none.
+export type ToolResult = { ok: boolean; output: string; images?: ToolImage[] }
+export type ToolImage = { name: string; media_type: string }
 
 // A scheduled prompt, as `Loom.Cron.list/0` reports it. Times are ISO 8601,
 // UTC; `cron` is matched in UTC too.
@@ -701,6 +705,7 @@ export function buildTimeline(t: Transcript, say: Say = asWritten): TimelineItem
         const result: ToolResult = {
           ok: p.status !== "error",
           output: String(p.output ?? ""),
+          ...(Array.isArray(p.images) && p.images.length > 0 ? { images: p.images as ToolImage[] } : {}),
         }
         if (at !== undefined) {
           const card = items[at]

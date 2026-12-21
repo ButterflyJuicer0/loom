@@ -2339,3 +2339,10 @@ html[data-style="terraria"][data-theme] .tool-stop {
 html[data-style="terraria"][data-theme] .tool-task > .tool-stop svg {
   color: #ff6b6b;
 }
+
+/* A screenshot a tool returned: as tall as in the other themes and as wide as
+   the picture, in the same slot (the square above is for attachments). */
+html[data-style="terraria"][data-theme] .file-card.shot.image {
+  width: auto;
+  height: 76px;
+}

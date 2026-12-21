@@ -77,7 +77,7 @@ import {
   type TimelineItem,
 } from "./agent"
 import { getSocket } from "./socket"
-import { itemForAttachment, itemForOutput, itemForPath, type CanvasItem } from "./canvasItems"
+import { itemForAttachment, itemForOutput, itemForPath, itemForShot, type CanvasItem } from "./canvasItems"
 import { BackendIcon } from "./BackendIcon"
 import { BACKENDS } from "./NewMenu"
 import { formatBytes } from "./format"
@@ -99,6 +99,7 @@ import {
 import {
   attachmentUrl,
   blobUrl,
+  shotUrl,
   canBtw,
   isThumbnail,
   downloadAgentOutput,
@@ -1588,7 +1589,7 @@ function ItemView({ item, sessionId, onAnswer }: ItemProps) {
       )
 
     case "tool":
-      return <ToolCard item={item} />
+      return <ToolCard item={item} sessionId={sessionId} />
 
     case "tools":
       return <ToolGroup item={item} sessionId={sessionId} onAnswer={onAnswer} />
@@ -2231,17 +2232,28 @@ function DownloadLink({
 
 function ToolCard({
   item,
+  sessionId,
 }: {
   item: Extract<TimelineItem, { kind: "tool" }>
+  sessionId: string
 }) {
   const [open, setOpen] = useState(false)
   const summary = toolSummary(item.name, item.input)
   const result = item.result
+  const shots = shotsOf(item)
 
   // While it runs, show whatever has streamed out; once it finishes, the
   // result replaces it. The stream is for liveness and may be partial — Codex
-  // coalesces chunks — so it is never the thing we keep.
-  const output = result ? result.output : item.streamed
+  // coalesces chunks — so it is never the thing we keep. An image it returned
+  // is shown as itself, so its "[image]" placeholder line is dropped.
+  const output = result
+    ? shots.length > 0
+      ? result.output
+          .split("\n")
+          .filter((line) => line.trim() !== "[image]")
+          .join("\n")
+      : result.output
+    : item.streamed
   const live = !result && item.streamed !== ""
   // Sent to the background, the call has its result — "running in the
   // background" — while the work itself goes on: that is still at work.
@@ -2268,10 +2280,71 @@ function ToolCard({
         <pre className="tool-input">{formatInput(item.input)}</pre>
       )}
 
+      {shots.length > 0 && <ToolShots sessionId={sessionId} shots={shots} />}
+
       {output.trim() !== "" && (
         <ToolOutput output={output} open={open} live={live} onToggle={() => setOpen((v) => !v)} />
       )}
     </div>
+  )
+}
+
+type Shot = { name: string; title: string }
+
+/**
+ * The images a tool call returned (a screenshot it read), each with what the
+ * canvas calls it: the file's own name when the call names one (`Read`),
+ * otherwise the tool's.
+ */
+function shotsOf(item: Extract<TimelineItem, { kind: "tool" }>): Shot[] {
+  const images = item.result?.images ?? []
+  const path = typeof item.input.file_path === "string" ? item.input.file_path : null
+  const base = path ? (path.split("/").pop() ?? path) : t("Image from {tool}", { tool: item.name })
+  return images.map((image, i) => ({
+    name: image.name,
+    title: images.length > 1 ? `${base} (${i + 1})` : base,
+  }))
+}
+
+/**
+ * Thumbnails of what a tool returned to look at, on the card itself so they
+ * show without opening it; a click shows one whole in the canvas.
+ */
+function ToolShots({ sessionId, shots, more = 0 }: { sessionId: string; shots: Shot[]; more?: number }) {
+  return (
+    // Its own presses: a click on a picture is not a click on the card.
+    <div className="files tool-shots" onClick={(e) => e.stopPropagation()}>
+      {shots.map((shot) => (
+        <ShotThumb key={shot.name} sessionId={sessionId} shot={shot} />
+      ))}
+      {more > 0 && <span className="file-card more">+{more}</span>}
+    </div>
+  )
+}
+
+function ShotThumb({ sessionId, shot }: { sessionId: string; shot: Shot }) {
+  const openCanvas = useContext(OpenCanvas)
+  const [src, unreachable] = useResolved(blobUrl(shotUrl(sessionId, shot.name)))
+  const [broken, setBroken] = useState(false)
+  const failed = unreachable || broken
+  return (
+    <button
+      type="button"
+      className={"file-card shot clickable" + (failed ? " failed" : " image")}
+      title={failed ? t("This image could not be loaded") : t("Show {name}", { name: shot.title })}
+      onClick={() => openCanvas(itemForShot(shot.name, shot.title))}
+    >
+      {failed ? (
+        <>
+          <span className="file-ext">{extension(shot.name)}</span>
+          <span className="file-name">{shot.title}</span>
+        </>
+      ) : src ? (
+        <img src={src} alt={shot.title} onError={() => setBroken(true)} />
+      ) : (
+        <span className="file-spinner" aria-label={t("loading")} />
+      )}
+    </button>
   )
 }
 
@@ -2433,6 +2506,9 @@ function taskLine(task: Task): string | undefined {
   return said && said !== task.description ? said : undefined
 }
 
+// Thumbnails on a folded group's row, past which it says how many more.
+const SHOTS_FOLDED = 6
+
 /** A finished stretch of tool calls, folded; see `foldFinished`. */
 function ToolGroup({
   item,
@@ -2456,6 +2532,11 @@ function ToolGroup({
   const tasks = item.steps.flatMap((s) => (s.kind === "tool" && s.task?.status === "running" ? [s.task] : []))
   const waitedFor = tasks.find((task) => !task.background)
   const sentOn = tasks.filter((task) => task.background).length
+  // What its calls returned to look at, shown folded too; once open, each
+  // card shows its own.
+  const shots = [
+    ...new Map(item.steps.flatMap((s) => (s.kind === "tool" ? shotsOf(s) : [])).map((shot) => [shot.name, shot])).values(),
+  ]
 
   return (
     <div className={"tool group" + (open ? " open" : "") + (running || sentOn > 0 ? " running" : "")} data-tool={names[0]}>
@@ -2494,6 +2575,10 @@ function ToolGroup({
           <ChevronRight className="tool-chevron" />
         </span>
       </div>
+
+      {!open && shots.length > 0 && (
+        <ToolShots sessionId={sessionId} shots={shots.slice(0, SHOTS_FOLDED)} more={shots.length - SHOTS_FOLDED} />
+      )}
 
       {open && (
         <div className="group-steps">
