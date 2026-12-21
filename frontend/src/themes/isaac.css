@@ -681,13 +681,13 @@ html[data-style="isaac"][data-theme] :is(.modal, .session-menu, .backend-menu, .
   border-image: var(--sheet-frame) 4 / 8px round;
 }
 
-html[data-style="isaac"][data-theme] :is(.bubble.user, .question, .replies, .queue-panel, .md-quote, .task-card, .task-template, .bell-card, .work-card, .kpi-card, .emp-stat, .emp-approval, .emp-attention, .team-member, .team-card, .team-review, .emp-report-row, .dsess-card, .switcher-card, .sleep-bar, .share-bar) {
+html[data-style="isaac"][data-theme] :is(.bubble.user, .question, .replies, .queue-panel, .md-quote, .task-card, .task-template, .bell-card, .work-card, .kpi-card, .emp-stat, .emp-approval, .emp-attention, .emp-model-switch, .team-member, .team-card, .team-review, .emp-report-row, .dsess-card, .switcher-card, .sleep-bar, .share-bar) {
   --paper: var(--note);
   border: 8px solid transparent;
   border-image: var(--note-frame) 4 / 8px round;
 }
 
-html[data-style="isaac"][data-theme] :is(.modal, .session-menu, .backend-menu, .command-menu, .effort-pop, .plus-pop, .pane-menu, .search-panel, .unsent-menu, .which-key, .composer-box, .tasks-composer-box, .login-box, .bubble.user, .question, .replies, .queue-panel, .md-quote, .task-card, .task-template, .bell-card, .work-card, .kpi-card, .emp-stat, .emp-approval, .emp-attention, .team-member, .team-card, .team-review, .emp-report-row, .dsess-card, .switcher-card, .sleep-bar, .share-bar) {
+html[data-style="isaac"][data-theme] :is(.modal, .session-menu, .backend-menu, .command-menu, .effort-pop, .plus-pop, .pane-menu, .search-panel, .unsent-menu, .which-key, .composer-box, .tasks-composer-box, .login-box, .bubble.user, .question, .replies, .queue-panel, .md-quote, .task-card, .task-template, .bell-card, .work-card, .kpi-card, .emp-stat, .emp-approval, .emp-attention, .emp-model-switch, .team-member, .team-card, .team-review, .emp-report-row, .dsess-card, .switcher-card, .sleep-bar, .share-bar) {
   --bg: var(--paper);
   --bg-raised: var(--paper);
   --bg-card: color-mix(in srgb, var(--ink) 9%, var(--paper));

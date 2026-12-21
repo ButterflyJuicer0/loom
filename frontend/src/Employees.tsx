@@ -1251,7 +1251,9 @@ function ModelSwitch({
   onError: (message: string | null) => void
 }) {
   const [cutting, setCutting] = useState(false)
-  const name = (id: string) => (id ? modelName(id) : t("the agent's default"))
+  // As the model menu above names it ("Opus", not "opus").
+  const name = (id: string) =>
+    id ? (MODELS[e.backend].find(([known]) => known === id)?.[1] ?? modelName(id)) : t("the agent's default")
   // The model a session's running turn began on, when it is not its model now.
   const behind = (s: AgentInfo | undefined) =>
     s !== undefined && busy(s) && typeof s.turn_model === "string" && s.turn_model !== (s.model ?? "") ? s.turn_model : null

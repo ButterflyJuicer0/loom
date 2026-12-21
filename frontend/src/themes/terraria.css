@@ -124,7 +124,7 @@ html[data-style="terraria"][data-theme] ::selection {
    Whatever is drawn as one of the game's blue panels is read in the game's
    colours, by day as at night: white words, yellow for what can be chosen. */
 
-html[data-style="terraria"][data-theme] :is(.modal, .session-menu, .backend-menu, .command-menu, .effort-pop, .plus-pop, .pane-menu, .search-panel, .unsent-menu, .which-key, .bubble.user, .tool, .composer-box, .tasks-composer-box, .queue-panel, .question, .replies, .md-quote, .md-table, pre.code, .file-card, .task-card, .task-template, .bell-card, .work-card, .kpi-card, .emp-stat, .emp-approval, .emp-attention, .team-member, .team-card, .team-review, .emp-report-row, .dsess-card, .switcher-card, .sleep-bar, .memory-row, .install-box, .app-oops, .share-bar, .login-box, :is(h1, h2).md-h) {
+html[data-style="terraria"][data-theme] :is(.modal, .session-menu, .backend-menu, .command-menu, .effort-pop, .plus-pop, .pane-menu, .search-panel, .unsent-menu, .which-key, .bubble.user, .tool, .composer-box, .tasks-composer-box, .queue-panel, .question, .replies, .md-quote, .md-table, pre.code, .file-card, .task-card, .task-template, .bell-card, .work-card, .kpi-card, .emp-stat, .emp-approval, .emp-attention, .emp-model-switch, .team-member, .team-card, .team-review, .emp-report-row, .dsess-card, .switcher-card, .sleep-bar, .memory-row, .install-box, .app-oops, .share-bar, .login-box, :is(h1, h2).md-h) {
   --background: var(--tr-menu);
   --foreground: #ffffff;
   --card: var(--tr-menu);
@@ -1746,7 +1746,7 @@ html[data-style="terraria"][data-theme] :is(.segmented button.on, .emp-tab.on, .
 
 /* ── Rows of a menu: cards ────────────────────────────────────────────── */
 
-html[data-style="terraria"][data-theme] :is(.task-card, .task-template, .work-card, .kpi-card, .emp-stat, .emp-approval, .emp-attention, .team-member, .team-card, .team-review, .emp-report-row, .dsess-card, .switcher-card, .sleep-bar, .memory-row, .install-box, .bell-card) {
+html[data-style="terraria"][data-theme] :is(.task-card, .task-template, .work-card, .kpi-card, .emp-stat, .emp-approval, .emp-attention, .emp-model-switch, .team-member, .team-card, .team-review, .emp-report-row, .dsess-card, .switcher-card, .sleep-bar, .memory-row, .install-box, .bell-card) {
   border: 8px solid transparent;
   border-image: url("./art/terraria-row.svg") 4 / 8px stretch;
   border-radius: 0;
