@@ -132,12 +132,12 @@ html[data-style="isaac"][data-theme] :is(.placeholder, .loading) {
 }
 
 /* Two flies, each on a round of its own, a hop at a time. They take no
-   clicks. */
+   clicks, and fly under the cards and words, over the floor only. */
 html[data-style="isaac"][data-theme] .main::before,
 html[data-style="isaac"][data-theme] .main::after {
   content: "";
   position: absolute;
-  z-index: 2;
+  z-index: -1;
   width: 28px;
   height: 13px;
   background: url("./art/isaac-fly.svg") center / contain no-repeat;
