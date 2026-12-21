@@ -2,6 +2,7 @@
 // (shown after "Not sent:").
 export default {
   "Can't reach the server to start this chat — trying again…": "连不上服务器，无法开始此会话，正在重试…",
+  "Can't start this chat: {reason}": "无法开始此会话：{reason}",
   "join failed": "连接失败",
   "join timed out": "连接超时",
   "the connection dropped before it was confirmed": "连接在确认送达前断开",

@@ -7,6 +7,18 @@ export class UnauthorizedError extends Error {
   }
 }
 
+/**
+ * The server answered and would not make the session (Codex not installed, a
+ * project that is gone): asking again at once will not help, and the reason is
+ * worth showing as it is.
+ */
+export class RefusedError extends Error {
+  constructor(reason: string) {
+    super(reason)
+    this.name = "RefusedError"
+  }
+}
+
 // Token lives in localStorage, so it survives the app being closed. On iOS the
 // only way to reload a home-screen web app is to kill it, and sessionStorage
 // made every reload a password prompt. The server's 30-day max_age is what
@@ -461,6 +473,10 @@ export async function createAgent(
     signal: id ? AbortSignal.timeout(20_000) : undefined,
   })
   if (res.status === 401) throw unauthorized()
+  if (res.status === 422) {
+    const why = await res.json().then((b: { error?: unknown }) => b.error, () => null)
+    throw new RefusedError(typeof why === "string" && why ? why : `createAgent failed: ${res.status}`)
+  }
   if (!res.ok) throw new Error(`createAgent failed: ${res.status}`)
   return res.json()
 }
@@ -556,7 +572,7 @@ export async function whenMade(id: string, until = Date.now() + 20_000): Promise
   try {
     return await whenCreated(id)
   } catch (e) {
-    if (Date.now() > until) throw e
+    if (e instanceof RefusedError || Date.now() > until) throw e
     await new Promise((r) => setTimeout(r, 2000))
     return whenMade(id, until)
   }

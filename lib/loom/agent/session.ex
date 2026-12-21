@@ -400,6 +400,9 @@ defmodule Loom.Agent.Session do
 
         {:error, reason} ->
           Store.close_logs(logs)
+          # Otherwise every failed start leaves an empty folder that is not a
+          # session and never goes away.
+          Store.discard_unborn(id)
           {:stop, {:backend_failed, reason}}
       end
     else

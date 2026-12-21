@@ -82,6 +82,18 @@ defmodule Loom.Agent.Codex.Server do
   def available?, do: GenServer.call(__MODULE__, :available?, 5_000)
 
   @doc """
+  Why the app-server could not be started, or `nil` if it was not that.
+
+  "Not running" means one thing to the user when codex crashed and another when
+  it is not installed at all; this is what tells them apart.
+  """
+  def boot_error do
+    GenServer.call(__MODULE__, :boot_error, 5_000)
+  catch
+    :exit, _ -> nil
+  end
+
+  @doc """
   Open a new thread and claim it for the calling process.
 
   `developer_instructions` is where loom's own context goes — it is the slot the
@@ -170,6 +182,9 @@ defmodule Loom.Agent.Codex.Server do
       buffer: "",
       codex_home: nil,
       backoff: 0,
+      # The last reason the app-server could not be spawned, so a machine
+      # without `codex` logs it once instead of once a minute forever.
+      boot_error: nil,
       # Threads with a turn in flight, and the reload bookkeeping that waits on
       # them. See "Reloading" in the moduledoc.
       running: MapSet.new(),
@@ -197,14 +212,20 @@ defmodule Loom.Agent.Codex.Server do
         # Nobody waits on the handshake; its one useful output is `codexHome`,
         # which tells us where the writer locks live. Better to read it than to
         # assume `~/.codex`.
-        %{state | port: port, backoff: 0}
+        %{state | port: port, backoff: 0, boot_error: nil}
         |> send_request("initialize", client_info(), :initialized)
 
       {:error, reason} ->
         # Not fatal on purpose: loom runs fine without codex, and only sessions
         # bound to it should fail. See the moduledoc.
-        Logger.error("Codex.Server cannot start `#{state.exe}`: #{inspect(reason)}")
-        schedule_retry(state)
+        if reason != state.boot_error do
+          Logger.error(
+            "Codex.Server cannot start `#{state.exe}`: #{inspect(reason)} " <>
+              "(retrying quietly every minute)"
+          )
+        end
+
+        schedule_retry(%{state | boot_error: reason})
     end
   end
 
@@ -280,6 +301,7 @@ defmodule Loom.Agent.Codex.Server do
 
   @impl GenServer
   def handle_call(:available?, _from, state), do: {:reply, state.port != nil, state}
+  def handle_call(:boot_error, _from, state), do: {:reply, state.boot_error, state}
 
   # The old app-server is on its way out for a reload; answer from the new one.
   def handle_call(request, from, %{reloading?: true} = state) do

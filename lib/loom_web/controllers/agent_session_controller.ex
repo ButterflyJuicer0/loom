@@ -68,6 +68,11 @@ defmodule LoomWeb.AgentSessionController do
       {:error, {:unknown_project, _}} ->
         conn |> put_status(:unprocessable_entity) |> json(%{error: "no such project"})
 
+      # The engine said why it cannot start ("Codex is not installed …"): the
+      # chat shows that sentence, so it goes as it is, not as an inspected tuple.
+      {:error, {:backend_failed, why}} when is_binary(why) ->
+        conn |> put_status(:unprocessable_entity) |> json(%{error: why})
+
       {:error, reason} ->
         conn |> put_status(:unprocessable_entity) |> json(%{error: inspect(reason)})
     end

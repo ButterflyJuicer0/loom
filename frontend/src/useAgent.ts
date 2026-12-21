@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react"
 import type { Channel } from "phoenix"
 import { getSocket } from "./socket"
 import { t } from "./i18n"
-import { attachmentUrl, seedBlobUrl, uploadAgentFiles, whenCreated, whenMade, type AgentFile, type BtwMessage } from "./api"
+import { attachmentUrl, RefusedError, seedBlobUrl, uploadAgentFiles, whenCreated, whenMade, type AgentFile, type BtwMessage } from "./api"
 import type { LocalFile } from "./useAttachments"
 
 /** A message taken back (`withdraw`), whole, as the server hands it back. */
@@ -182,8 +182,15 @@ export function useAgent(
         () => {
           if (!torn) channel = open()
         },
-        () => {
+        (e) => {
           if (torn) return
+          // Refused, it says why, and asks again only now and then: what it
+          // waits for (codex being installed) takes minutes, not seconds.
+          if (e instanceof RefusedError) {
+            setJoinError(t("Can't start this chat: {reason}", { reason: e.message }))
+            retry = setTimeout(wait, 30_000)
+            return
+          }
           setJoinError(t("Can't reach the server to start this chat — trying again…"))
           retry = setTimeout(wait, 3000)
         },
@@ -338,7 +345,10 @@ export function useAgent(
     const uploads = p.uploads ?? []
     if (!sessionId) return fail(t("not connected"))
     if (uploads.length === 0) {
-      whenMade(sessionId).then(() => push(p), () => fail(t("couldn't start this chat — the connection may be weak")))
+      whenMade(sessionId).then(
+        () => push(p),
+        (e) => fail(e instanceof RefusedError ? e.message : t("couldn't start this chat — the connection may be weak")),
+      )
       return
     }
     if (uploads.some((u) => !u.blob)) return fail(t("its files were lost when the page reloaded — attach them again"))

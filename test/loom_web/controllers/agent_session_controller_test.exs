@@ -55,6 +55,22 @@ defmodule LoomWeb.AgentSessionControllerTest do
       assert %{"backend" => "codex"} = json_response(conn, 201)
     end
 
+    test "an engine that cannot start says why in plain words", %{conn: conn} do
+      # The real Codex backend, with no app-server in the suite: the chat shows
+      # this sentence, so it must not arrive as an inspected tuple.
+      Application.put_env(
+        :loom,
+        Loom.Agent,
+        Application.get_env(:loom, Loom.Agent)
+        |> Keyword.update!(:backends, &Map.put(&1, :codex, Loom.Agent.Backend.Codex))
+      )
+
+      conn = post(conn, ~p"/api/agents", %{backend: "codex"})
+      assert %{"error" => error} = json_response(conn, 422)
+      assert error =~ "codex app-server"
+      refute error =~ "backend_failed"
+    end
+
     test "refuses to pick a backend when none is given", %{conn: conn} do
       # Permanent binding: a wrong guess would commit the user to the wrong
       # engine with no way to migrate the conversation.

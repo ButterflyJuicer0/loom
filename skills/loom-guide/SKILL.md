@@ -52,6 +52,13 @@ Some features are told only in the skill that uses them and in
   keeps the dot's place, so titles line up. The engine is fixed for a
   session's life; to carry one on in another, use its … menu → *Continue in
   new chat* and the arrow beside it.
+- **Codex not installed.** Codex sessions need the `codex` CLI on the host.
+  Without it, a new Codex session is refused with "Codex is not installed on
+  this machine": the chat shows that in its red banner (the first message is
+  marked not sent with the same reason) and asks again every 30 s, and it
+  leaves nothing on disk; the backend logs that once, not
+  every minute, and picks `codex` up within a minute of it being installed
+  (no restart).
 - **Devices on a network with broken IPv6.** loom-node retries a failed dial
   over IPv4 only, then keeps trying IPv4 first, so such a device comes online
   without turning IPv6 off. It needs a loom-node with this fix: an older one
