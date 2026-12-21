@@ -24,10 +24,19 @@ import (
 //
 // Pushes from the device carry no ref — nothing it sends wants a reply.
 
-const (
-	topic             = "node"
+const topic = "node"
+
+// Variables so a test can run them fast.
+var (
 	heartbeatInterval = 15 * time.Second
-	writeTimeout      = 20 * time.Second
+	// How long loom may stay silent before the device gives the connection
+	// up: loom's own timeout for a silent device (LoomWeb.Endpoint). A reply
+	// to a heartbeat can sit behind a file being read for longer than one
+	// interval on a slow uplink — the heartbeat goes out after the chunks
+	// already in the socket's buffer — and giving up after one missed reply
+	// cut a 41 MB read on a conference Wi-Fi off, again and again.
+	silenceLimit = 45 * time.Second
+	writeTimeout = 45 * time.Second
 )
 
 // errRevoked: loom refused the token. Retrying soon will not change that.
@@ -265,6 +274,8 @@ func (c *conn) run(ctx context.Context, onEvent func(event string, payload json.
 	errs := make(chan error, 2)
 	var pending atomic.Value // the heartbeat ref still unanswered, or ""
 	pending.Store("")
+	var heard atomic.Int64 // when loom last sent anything, unix nanos
+	heard.Store(time.Now().UnixNano())
 
 	go func() {
 		ticker := time.NewTicker(heartbeatInterval)
@@ -282,11 +293,15 @@ func (c *conn) run(ctx context.Context, onEvent func(event string, payload json.
 					return
 				}
 			case <-ticker.C:
-				// Still waiting on the last one: the far end is gone even if
-				// the TCP connection has not noticed yet.
-				if pending.Load().(string) != "" {
+				// Silent for too long: the far end is gone even if the TCP
+				// connection has not noticed yet. One reply still on its way
+				// is no reason to send another.
+				if time.Since(time.Unix(0, heard.Load())) > silenceLimit {
 					errs <- errors.New("loom stopped answering heartbeats")
 					return
+				}
+				if pending.Load().(string) != "" {
+					continue
 				}
 				ref := c.nextRef()
 				pending.Store(ref)
@@ -308,6 +323,7 @@ func (c *conn) run(ctx context.Context, onEvent func(event string, payload json.
 				errs <- err
 				return
 			}
+			heard.Store(time.Now().UnixNano())
 			switch {
 			case f.Topic == "phoenix" && f.Event == "phx_reply":
 				if f.Ref != nil && *f.Ref == pending.Load().(string) {
