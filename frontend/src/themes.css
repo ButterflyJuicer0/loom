@@ -221,6 +221,15 @@ html[data-style][data-theme] .tool > .tool-output-toggle:focus-visible {
   outline-offset: -2px;
 }
 
+/* A screenshot on a tool card, under the pointer: lifted off the card in its
+   own frame, which every theme draws differently (terraria lights its slot
+   as well). */
+@media (hover: hover) {
+  html[data-style]:not([data-style="default"]) .file-card.shot.clickable:hover {
+    translate: 0 -2px;
+  }
+}
+
 html[data-style]:not([data-style="default"]) :is(.segmented, .composer-btn, .new-chat, .new-chat-more, .jump-btn, .tag),
 html[data-style]:not([data-style="default"]) .segmented button {
   border-radius: var(--pill);

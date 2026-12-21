@@ -2215,3 +2215,11 @@ html[data-style="minecraft"][data-theme] .tool.group > .tool-head > :is(.tool-na
     display: none;
   }
 }
+
+/* A screenshot on a tool card: the white focus outline would sit on the
+   slot's own bevel, so it stands off it, white on the card's dark ground in
+   both modes. */
+html[data-style="minecraft"][data-theme] .main .tool .file-card.shot:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 2px;
+}

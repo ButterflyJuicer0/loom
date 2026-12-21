@@ -2,15 +2,16 @@ import type { AgentFile, OutputFile } from "./api"
 
 /**
  * What the canvas is showing for one session: a path under its `output/` — or,
- * with `source: "files"`, the name of something the user attached — and what
+ * with `source: "files"`, the name of something the user attached, with
+ * `source: "shots"` an image a tool returned (see `ToolImage`) — and what
  * its download button fetches: the file itself, or for a page the whole
  * directory as a zip.
  */
 export type CanvasItem = {
   path: string
   title: string
-  source?: "output" | "files"
-  download: { kind: "file" | "dir" | "attachment"; path: string }
+  source?: "output" | "files" | "shots"
+  download: { kind: "file" | "dir" | "attachment" | "shot"; path: string }
   // Changed to make the canvas read the file again: each time it is opened,
   // and when a turn rewrites what is on show. A file rewritten in place keeps
   // its path, so the path alone would go on showing the old version.
@@ -22,7 +23,7 @@ export type CanvasItem = {
  * whole directory — include what `item` shows.
  */
 export function touches(item: CanvasItem, changed: string[]): boolean {
-  if (item.source === "files") return false
+  if ((item.source ?? "output") !== "output") return false
   return changed.some((path) => item.path === path || item.path.startsWith(path + "/"))
 }
 
@@ -116,4 +117,9 @@ export function itemForAttachment(file: AgentFile): CanvasItem | null {
   const name = file.path.split("/").pop() ?? file.path
   if (!previewable(name)) return null
   return { path: name, title: file.name, source: "files", download: { kind: "attachment", path: name } }
+}
+
+/** An image a tool returned, shown in the canvas under `title`. */
+export function itemForShot(name: string, title: string): CanvasItem {
+  return { path: name, title, source: "shots", download: { kind: "shot", path: name } }
 }

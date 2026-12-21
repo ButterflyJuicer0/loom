@@ -245,7 +245,11 @@ Some features are told only in the skill that uses them and in
   content, so a repeat is one file; deleted with the session) and the
   `tool_result` event lists them as `images: [{name, media_type}]`, while
   `output` still says `[image]`. `GET /api/agents/<id>/shots/<name>` serves
-  one (`Loom.Agent.Shots`). Images read before this existed were not kept.
+  one (`Loom.Agent.Shots`). On the page the tool card shows them as
+  thumbnails without being opened (a folded "used N tools" row shows its
+  calls' images too, up to six and "+N"); a click shows one in the canvas,
+  where a click (a tap on a phone) toggles fit and actual size and the
+  download button saves it. Images read before this existed were not kept.
   Codex and Kiro results are not covered.
 - **Searching chats.** The magnifier beside the bell at the top of the
   sidebar, or ⌘K (Ctrl+K off Apple devices; not from inside the terminal),

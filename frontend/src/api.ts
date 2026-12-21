@@ -851,6 +851,16 @@ export function attachmentUrl(id: string, path: string): string {
   return `/api/agents/${id}/files/${encodeURIComponent(path.split("/").pop() ?? path)}`
 }
 
+/** An image a tool returned, by the name its `tool_result` gave it. */
+export function shotUrl(id: string, name: string): string {
+  return `/api/agents/${id}/shots/${encodeURIComponent(name)}`
+}
+
+/** One of those images, handed to the browser as a download. */
+export async function downloadShot(id: string, name: string): Promise<void> {
+  await download(shotUrl(id, name), name)
+}
+
 // One object URL per file, for the life of the page: a transcript re-renders
 // and remounts constantly, and a thumbnail must not be fetched each time.
 const blobs = new Map<string, Promise<string>>()

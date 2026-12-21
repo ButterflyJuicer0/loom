@@ -1,10 +1,13 @@
 import { ChevronLeft, Download, ExternalLink, FolderTree, Maximize, Minimize, RotateCw } from "lucide-react"
 import { lazy, Suspense, useEffect, useMemo, useState, type RefObject } from "react"
 import {
+  blobUrl,
   canvasBase,
   downloadAgentOutput,
   downloadAgentZip,
   downloadAttachment,
+  downloadShot,
+  shotUrl,
   type CanvasBases,
 } from "./api"
 import { viewerFor, type CanvasItem, type Viewer } from "./canvasItems"
@@ -107,8 +110,26 @@ export function Canvas({
     }
   }, [sessionId])
 
-  const src =
-    base && item
+  // An image a tool returned has no signed prefix: it is fetched with the
+  // token, like a thumbnail, and shown from the object URL.
+  const shot = sessionId && item?.source === "shots" ? shotUrl(sessionId, item.path) : null
+  const [shotSrc, setShotSrc] = useState<{ url: string; src: string | null; error: string | null } | null>(null)
+  useEffect(() => {
+    if (!shot) return
+    let live = true
+    blobUrl(shot).then(
+      (src) => live && setShotSrc({ url: shot, src, error: null }),
+      (e: Error) => live && setShotSrc({ url: shot, src: null, error: t("could not load: {error}", { error: e.message }) }),
+    )
+    return () => {
+      live = false
+    }
+  }, [shot])
+  const shown = shot && shotSrc?.url === shot ? shotSrc : null
+
+  const src = shot
+    ? (shown?.src ?? null)
+    : base && item
       ? (item.source === "files" ? base.files : base.output) +
         item.path.split("/").map(encodeURIComponent).join("/")
       : null
@@ -121,7 +142,9 @@ export function Canvas({
       ? downloadAgentZip(sessionId, path)
       : kind === "attachment"
         ? downloadAttachment(sessionId, path)
-        : downloadAgentOutput(sessionId, path))
+        : kind === "shot"
+          ? downloadShot(sessionId, path)
+          : downloadAgentOutput(sessionId, path))
       .catch((e: Error) => setError(e.message))
       .finally(() => setDownloading(false))
   }
@@ -209,13 +232,15 @@ export function Canvas({
           </div>
         )}
         <div className="canvas-view">
-          {error && <div className="canvas-note failed">{error}</div>}
+          {(shot ? shown?.error : error) && (
+            <div className="canvas-note failed">{shot ? shown?.error : error}</div>
+          )}
           {src && item ? (
             // Remounted on reload, when another file is opened, and when this
             // one is opened again or rewritten (`rev`).
             <View key={`${src}#${reloads}#${item.rev ?? 0}`} src={src} item={item} />
           ) : (
-            !error && (
+            !(shot ? shown?.error : error) && (
               <div className="canvas-note">
                 {item ? t("loading…") : sessionId ? t("Pick a file to show it here.") : t("No session selected.")}
               </div>
