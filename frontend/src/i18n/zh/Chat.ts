@@ -149,6 +149,8 @@ export default {
   "{n}s": "{n} 秒",
   "{m}m {s}s": "{m} 分 {s} 秒",
   "{h}h {m}m": "{h} 小时 {m} 分",
+  // {elapsed} is one of the three above, ticking.
+  "compacting context… ({elapsed} so far)": "正在压缩上下文…（已 {elapsed}）",
   // BTW, from the composer.
   "ask on the side — the turn carries on, the conversation is left as it is": "顺便问一句：不打断当前任务，也不进入对话",
   "A side question is being answered": "上一个顺便问还在回答中",

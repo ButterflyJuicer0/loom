@@ -142,6 +142,21 @@ Some features are told only in the skill that uses them and in
   header, to see the whole output, which scrolls once it passes most of the
   screen. **收起输出 / Fold the output** folds it again. Loom keeps the whole
   output; only the view is folded. `ToolOutput` in `frontend/src/Chat.tsx`.
+- **Context compaction: when, and what the chat shows.** A Claude Code
+  session compacts itself (summarises the conversation and goes on from the
+  summary) when its context nears the *auto-compact window*, not the model's
+  whole window: for Fable 5.2 on the 1M window the "auto" value is 400k, so
+  it fires at about 370k. It is `autoCompactWindow` (tokens, at least
+  100000) in `~/.claude/settings.json`, or the env
+  `CLAUDE_CODE_AUTO_COMPACT_WINDOW`; `claude -p "/autocompact"` prints the
+  one in force. A compaction takes a minute or two. The backend reports
+  `compacting` (a session event) when it starts, `compacted`
+  (`pre_tokens` → `post_tokens`) when it is done, and `compact_failed`
+  (`error`) when it did not happen; `/compact` typed in a chat runs one by
+  hand. Codex reports only `compacted`. The chat shows **正在压缩上下文…（已 45 秒）**, ticking,
+  while it runs; the same line then becomes **上下文已自动压缩：371K → 42K**
+  (or 上下文已压缩), or **压缩未完成：** and Claude Code's reason; a turn that ends first takes the line away.
+  `buildTimeline` in `frontend/src/agent.ts`.
 - **Take the last turn back (撤回这一轮).** For a message sent to the wrong
   session, say. Under the user's last message, beside copy, an undo arrow
   shows when the session is a Claude Code one, at rest, with nothing queued.

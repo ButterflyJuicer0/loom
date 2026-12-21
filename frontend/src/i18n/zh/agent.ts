@@ -15,6 +15,9 @@ export default {
     "模型把工具调用写成了文字，没有真正发起；已让它重试",
   "context compacted automatically": "上下文已自动压缩",
   "context compacted": "上下文已压缩",
+  "context not compacted": "压缩未完成",
+  // {error} is Claude Code's own words, in English.
+  "context not compacted: {error}": "压缩未完成：{error}",
   // After either of the two above.
   ": {pre} → {post}": "：{pre} → {post}",
   "reload: Claude Code restarts on its next turn, Codex once no Codex turn is running":
