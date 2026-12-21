@@ -34,7 +34,7 @@ export default {
   "Sessions are read on macOS and Linux only": "仅支持读取 macOS 和 Linux 上的会话",
   "Sessions on {name}": "{name} 上的会话",
   "{name} is offline": "{name} 已离线",
-  "Manage devices": "管理设备",
+  "Manage devices": "设备管理",
 
   // The lists.
   Pinned: "置顶",

@@ -67,7 +67,7 @@ Some features are told only in the skill that uses them and in
   `lib/loom/node_waits.ex`, `NodeController.wait/2`, `cliWait` in
   `node/cli.go`; agent-facing rules in `node/SKILL.md`.
 - **Device sessions in the sidebar: lit vs grey.** The sidebar section is
-  titled "Manage devices" (管理设备); it lists the devices, each opening that
+  titled "Manage devices" (设备管理); it lists the devices, each opening that
   device's Claude Code / Codex sessions. Adding, renaming or removing a device
   is the "Devices" button at the foot of the sidebar. A device row is lit
   whenever the device is online, grey only when it is offline. Only macOS and
