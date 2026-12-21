@@ -548,7 +548,7 @@ export function Sidebar({
           title={t("Claude Code and Codex sessions on your devices")}
         >
           <MessagesSquare className="nav-icon" />
-          <span className="nav-label">{t("Device sessions")}</span>
+          <span className="nav-label">{t("Manage devices")}</span>
           <ChevronRight className="nav-chevron" />
         </div>
         {open(DEVICE_SESSIONS_SECTION) && (
@@ -587,13 +587,6 @@ export function Sidebar({
                 </div>
               )
             })}
-            <button className="project-row project-new-row device-session-row" onClick={() => setDevicesOpen(true)}>
-              {/* In the same box as the devices' icons above, so the names line up. */}
-              <span className="project-icon device-session-icon">
-                <MonitorSmartphone />
-              </span>
-              <span className="session-label">{devices.length ? t("Manage devices") : t("Add a device")}</span>
-            </button>
           </div>
         )}
 

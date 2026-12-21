@@ -29,14 +29,12 @@ export default {
   "Hire an employee": "招聘员工",
   Tasks: "任务",
   "Claude Code and Codex sessions on your devices": "你设备上的 Claude Code 和 Codex 会话",
-  "Device sessions": "设备会话",
   "Sessions on the server Loom runs on, Loom's own among them": "Loom 所在服务器上的会话，包括 Loom 自己的",
   "This server": "本服务器",
   "Sessions are read on macOS and Linux only": "仅支持读取 macOS 和 Linux 上的会话",
   "Sessions on {name}": "{name} 上的会话",
   "{name} is offline": "{name} 已离线",
-  "Manage devices": "管理设备",
-  "Add a device": "添加设备",
+  "Manage devices": "设备管理",
 
   // The lists.
   Pinned: "置顶",

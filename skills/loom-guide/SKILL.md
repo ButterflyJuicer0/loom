@@ -82,11 +82,14 @@ Some features are told only in the skill that uses them and in
   `loom-node` on the host built with the `wait` command. Code:
   `lib/loom/node_waits.ex`, `NodeController.wait/2`, `cliWait` in
   `node/cli.go`; agent-facing rules in `node/SKILL.md`.
-- **Device sessions in the sidebar: lit vs grey.** A device row is lit
+- **Device sessions in the sidebar: lit vs grey.** The sidebar section is
+  titled "Manage devices" (设备管理); it lists the devices, each opening that
+  device's Claude Code / Codex sessions. Adding, renaming or removing a device
+  is the "Devices" button at the foot of the sidebar. A device row is lit
   whenever the device is online, grey only when it is offline. Only macOS and
   Linux rows open the sessions view (it runs `python3` on the device); an
   online Windows or Android row is lit but does not open, and says so on
-  hover. Code: the `devices.map` under "Device sessions" in
+  hover. Code: the `devices.map` under DEVICE_SESSIONS_SECTION in
   `frontend/src/Sidebar.tsx`.
 - **A PDF in the canvas.** On a desktop and on Android it is shown in a frame
   by the browser's own viewer. Safari on an iPhone/iPad draws only the first
