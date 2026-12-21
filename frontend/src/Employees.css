@@ -964,3 +964,33 @@
   font-size: 0.8125rem;
   text-align: center;
 }
+
+/* When a saved model change takes effect (ModelSwitch). */
+.emp-model-switch {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  margin: 2px 0 6px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--bg-card);
+  color: var(--fg);
+  font-size: 0.85rem;
+  line-height: 1.45;
+}
+
+.emp-model-switch > svg {
+  flex: none;
+  color: var(--fg-dim);
+}
+
+.emp-model-switch > span {
+  flex: 1 1 14rem;
+  min-width: 0;
+}
+
+.emp-model-switch.done > svg {
+  color: var(--green);
+}

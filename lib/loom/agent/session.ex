@@ -693,6 +693,10 @@ defmodule Loom.Agent.Session do
       effort: nil,
       # The model, or nil for the agent's default. See `set_model/2`.
       model: nil,
+      # The model the turn now running began on, as `%{model: …}`: a change
+      # made since waits for the next one. Nil when that is not known (a turn
+      # restored with the session).
+      turn_on: nil,
       # Told to the backend ahead of the next turn's message, once: what changed
       # about its project since the conversation began. See `moved_notice/2`.
       notice: nil,
@@ -1601,7 +1605,16 @@ defmodule Loom.Agent.Session do
         # `:starting` rather than `:running`: Claude Code takes seconds to boot
         # before it says anything, and a UI with no state for that gap looks
         # hung. The backend's own status event moves us to `:running`.
-        set_status(checkpoint(%{state | handle: handle, queue: [], notice: nil}), :starting)
+        set_status(
+          checkpoint(%{
+            state
+            | handle: handle,
+              queue: [],
+              notice: nil,
+              turn_on: %{model: state.model}
+          }),
+          :starting
+        )
 
       {:error, reason} ->
         # The queue is cleared only on success. Dropping the user's message
@@ -1991,7 +2004,16 @@ defmodule Loom.Agent.Session do
   end
 
   # Passed to the agent as a flag's value, so never one that reads as a flag.
-  defp model?(model),
+  # The model the turn in the middle began on ("" for the agent's default),
+  # for whoever shows that a change is still to come; nil outside a turn.
+  defp turn_model(%{status: status, turn_on: %{model: model}})
+       when status in [:starting, :running],
+       do: model || ""
+
+  defp turn_model(_state), do: nil
+
+  @doc "Whether it is shaped like a model id: what `set_model/2` takes."
+  def model?(model),
     do: is_binary(model) and model =~ ~r/^[A-Za-z0-9][A-Za-z0-9._:\/\[\]-]{0,99}$/
 
   # A conversation that began before suggested replies existed was never told
@@ -2051,6 +2073,7 @@ defmodule Loom.Agent.Session do
       reply_seq: state.reply_seq,
       effort: state.effort,
       model: state.model,
+      turn_model: turn_model(state),
       title: state.title,
       title_by: state.title_by,
       created_at: state.created_at,

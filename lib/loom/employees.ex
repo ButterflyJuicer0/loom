@@ -163,6 +163,13 @@ defmodule Loom.Employees do
   @doc "The boss has seen what it reported: the banner goes."
   def seen(id, server \\ @name), do: GenServer.call(server, {:seen, id})
 
+  @doc """
+  Cut the work turn that is still running on the model it had before a change
+  (see `switch_model/1`), and wake it again at once on the new one. Nothing to
+  cut: nothing happens.
+  """
+  def switch_now(id, server \\ @name), do: GenServer.call(server, {:switch_now, id})
+
   @doc "More budget, for today only, on top of the daily one."
   def approve(id, usd, server \\ @name), do: GenServer.call(server, {:approve, id, usd})
 
@@ -368,6 +375,29 @@ defmodule Loom.Employees do
       state = put(state, e)
       state = if state.run, do: run(state, id, now()), else: state
       {:reply, {:ok, view(state.employees[id])}, state}
+    else
+      error -> {:reply, error, state}
+    end
+  end
+
+  def handle_call({:switch_now, id}, _from, state) do
+    with {:ok, e} <- fetch(state, id) do
+      if working?(e) do
+        e =
+          e
+          |> note(
+            "The boss changed your model to #{model_name(e)}, and Loom cut your last turn short so that it takes over now. Pick up where that turn stopped."
+          )
+          |> Map.merge(%{"wake_at" => now(), "wake_reason" => "your model was switched"})
+
+        state = put(state, e)
+        stop_work(e)
+        # An interrupted turn announces no end: woken here, not at the next tick.
+        state = if state.run, do: run(state, id, now()), else: state
+        {:reply, {:ok, view(state.employees[id])}, state}
+      else
+        {:reply, {:ok, view(e)}, state}
+      end
     else
       error -> {:reply, error, state}
     end
@@ -752,6 +782,7 @@ defmodule Loom.Employees do
       end
 
     card = Card.parse(text)
+
     e = e |> count_turn(now) |> apply_kpis(card) |> apply_added(card) |> heard(card, kind)
 
     blocked(e)
@@ -1019,8 +1050,10 @@ defmodule Loom.Employees do
     :exit, _ -> :ok
   end
 
-  defp working?(e) do
-    with id when is_binary(id) <- e["work_session"],
+  defp working?(e), do: running?(e["work_session"])
+
+  defp running?(session) do
+    with id when is_binary(id) <- session,
          true <- Agent.exists?(id),
          %{status: status} <- Agent.info(id) do
       status in [:starting, :running]
@@ -1082,7 +1115,8 @@ defmodule Loom.Employees do
         case backend do
           :claude_code -> [model: model]
           :kiro -> [kiro_model: model]
-          :codex -> []
+          # Codex takes its model turn by turn, from the session's own.
+          :codex -> [model: model]
         end
 
     case Agent.start_session(id, opts) do
@@ -1090,6 +1124,77 @@ defmodule Loom.Employees do
       error -> error
     end
   end
+
+  # ── The model ───────────────────────────────────────────────────────────
+
+  # The boss changed the model: both sessions take it now, as a session's own
+  # model menu would set it (`Agent.set_model/2`), so each one's next turn
+  # runs on it, whatever the agent. A turn in the middle stays on the model
+  # it began on (Claude Code and Kiro take theirs when the process starts,
+  # Codex when the turn does) and is left to finish, unless the boss cuts it
+  # (`switch_now/2`); the session knows which model that is (`turn_model`),
+  # and `switching/1` reads it for the page.
+  defp switch_model(e) do
+    model = if e["model"] in [nil, ""], do: nil, else: e["model"]
+    for s <- [e["chat_session"], e["work_session"]], is_binary(s), do: set_model(s, model)
+    e
+  end
+
+  defp set_model(session, model) do
+    loaded? =
+      Agent.exists?(session) or
+        (match?({:ok, _}, Agent.Store.read_meta(session)) and
+           match?({:ok, _}, Agent.restore_session(session)))
+
+    with true <- loaded?, :ok <- Agent.set_model(session, model) do
+      :ok
+    else
+      error ->
+        Logger.warning("Loom.Employees: #{session} did not take the model: #{inspect(error)}")
+        :error
+    end
+  catch
+    :exit, reason ->
+      Logger.warning("Loom.Employees: #{session} did not take the model: #{inspect(reason)}")
+      :error
+  end
+
+  # For the page: the turns still running on another model than the one its
+  # sessions now have, or nil.
+  defp switching(e) do
+    behind =
+      for {key, session} <- [{"work", e["work_session"]}, {"chat", e["chat_session"]}],
+          from = behind(session),
+          into: %{},
+          do: {key, from}
+
+    if behind == %{} do
+      nil
+    else
+      %{
+        "from" => behind["work"] || behind["chat"],
+        "to" => e["model"] || "",
+        "work" => Map.has_key?(behind, "work"),
+        "chat" => Map.has_key?(behind, "chat")
+      }
+    end
+  end
+
+  # The model its running turn began on, when that is not the session's now.
+  defp behind(session) do
+    with id when is_binary(id) <- session,
+         true <- Agent.exists?(id),
+         %{turn_model: from, model: model} when is_binary(from) <- Agent.info(id),
+         true <- from != (model || "") do
+      from
+    else
+      _ -> nil
+    end
+  catch
+    :exit, _ -> nil
+  end
+
+  defp model_name(e), do: if(e["model"] in [nil, ""], do: "the agent's default", else: e["model"])
 
   defp by_session(state, session) do
     Enum.find_value(state.employees, fn {_, e} ->
@@ -1303,7 +1408,9 @@ defmodule Loom.Employees do
       changed = Map.take(settings, @setup) != Map.take(e, @setup)
       moved = settings["workstation"] != e["workstation"]
       bound = settings["permissions"] != e["permissions"]
+      switched = settings["model"] != e["model"]
       e = Map.merge(e, settings)
+      e = if switched, do: switch_model(e), else: e
       e = if moved, do: e |> Map.merge(%{"offline_since" => nil}) |> refresh_station(), else: e
 
       e =
@@ -1405,7 +1512,17 @@ defmodule Loom.Employees do
     end
   end
 
-  defp setting(key, v) when key in ~w(name role persona language model) do
+  # "" is the agent's own default; anything else has to be an id a session
+  # would take, as both of its sessions are given it.
+  defp setting("model", v) when is_binary(v) do
+    v = String.trim(v)
+
+    if v == "" or Agent.Session.model?(v),
+      do: {:ok, v},
+      else: {:error, "model is not a model id"}
+  end
+
+  defp setting(key, v) when key in ~w(name role persona language) do
     cond do
       is_binary(v) and String.length(v) <= 20_000 -> {:ok, String.trim(v)}
       true -> {:error, "#{key} is text"}
@@ -1761,7 +1878,9 @@ defmodule Loom.Employees do
       "turn_days" => e["turns"] || %{},
       "projects" => Enum.map(projects(e), &Map.take(&1, [:id, :name])),
       "workspace" => workspace(e["id"]),
-      "pending_notes" => length(e["inbox"] || [])
+      "pending_notes" => length(e["inbox"] || []),
+      # A model change a running turn is still ahead of, or nil.
+      "model_switch" => switching(e)
     })
     |> Map.drop(["station_online", "offline_since", "offline_told"])
   end

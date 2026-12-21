@@ -203,6 +203,7 @@ defmodule LoomWeb.AgentSessionController do
       reply_seq: Map.get(info, :reply_seq, 0),
       effort: Map.get(info, :effort),
       model: Map.get(info, :model),
+      turn_model: Map.get(info, :turn_model),
       created_at: info.created_at,
       last_active_at: info.last_active_at,
       status: info.status,

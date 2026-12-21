@@ -37,8 +37,11 @@ import {
   employeeReport,
   employeeSeen,
   employeeReports,
+  modelName,
+  MODELS as SESSION_MODELS,
   pauseEmployee,
   reviewKpi,
+  switchEmployeeNow,
   updateEmployee,
   updateKpi,
   wakeEmployee,
@@ -232,6 +235,8 @@ export function EmployeePage({
           {tab === "settings" && (
             <SettingsPane
               employee={employee}
+              work={workSession}
+              chat={chatSession}
               projects={projects}
               devices={devices}
               onUpsert={onUpsert}
@@ -744,8 +749,13 @@ function SettingsPane({
   onUpsert,
   onDeleted,
   onSetupChat,
+  work,
+  chat,
 }: {
   employee: Employee
+  // Its two sessions, for the model each one's running turn is on.
+  work: AgentInfo | undefined
+  chat: AgentInfo | undefined
   projects: Project[]
   devices: Device[]
   onUpsert: (e: Employee) => void
@@ -758,11 +768,19 @@ function SettingsPane({
   const [saved, setSaved] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [asking, setAsking] = useState(false)
-  useEffect(() => setDraft(editable(e)), [e.id])
+  // The model just saved: said so, once no running turn is waited for.
+  const [switched, setSwitched] = useState<string | null>(null)
+  useEffect(() => {
+    setDraft(editable(e))
+    setSwitched(null)
+  }, [e.id])
 
   const save = async () => {
     try {
-      onUpsert(await updateEmployee(e.id, draft))
+      const changed = draft.model !== undefined && draft.model !== e.model
+      const next = await updateEmployee(e.id, draft)
+      onUpsert(next)
+      setSwitched(changed ? next.model : null)
       setError(null)
       setSaved(true)
       setTimeout(() => setSaved(false), 1500)
@@ -857,13 +875,14 @@ function SettingsPane({
         <ModelField backend={e.backend} value={draft.model} onChange={(model) => setDraft((d) => ({ ...d, model }))} />
         <BudgetField backend={e.backend} draft={draft} setDraft={setDraft} />
       </div>
+      <ModelSwitch employee={e} work={work} chat={chat} switched={switched} onUpsert={onUpsert} onError={setError} />
       <small className="emp-dim">
         {e.budget_unit === "usd"
           ? t(
-              "Spent, it stops and asks you; what you approve on top counts for that day only. The agent is for good; a model change applies once its sessions restart.",
+              "Spent, it stops and asks you; what you approve on top counts for that day only. The agent is for good; a model change reaches its chat and its work session once saved, from each one's next turn.",
             )
           : t(
-              "{agent} reports no cost, so the budget is turns a day; past it, it stops and asks you, and what you approve counts for that day only. The agent is for good; a model change applies once its sessions restart.",
+              "{agent} reports no cost, so the budget is turns a day; past it, it stops and asks you, and what you approve counts for that day only. The agent is for good; a model change reaches its chat and its work session once saved, from each one's next turn.",
               { agent: BACKENDS.find((b) => b.id === e.backend)?.label ?? e.backend },
             )}
       </small>
@@ -1180,8 +1199,81 @@ const BACKENDS: { id: AgentBackend; label: string; hint: string }[] = [
   { id: "codex", label: "Codex", hint: t("Needs `codex` on the server. It reports no cost, so its budget is turns a day.") },
 ]
 
-// Each agent's models, its best first: what an employee starts on.
-const MODELS: Record<AgentBackend, [string, string][]> = {
+/**
+ * When a saved model change takes effect. A turn in the middle finishes on
+ * the model it started with, so while one is running this says which, and
+ * offers to cut the work turn short; with none running, that the next turn
+ * is on the new model.
+ */
+function ModelSwitch({
+  employee: e,
+  work,
+  chat,
+  switched,
+  onUpsert,
+  onError,
+}: {
+  employee: Employee
+  work: AgentInfo | undefined
+  chat: AgentInfo | undefined
+  switched: string | null
+  onUpsert: (e: Employee) => void
+  onError: (message: string | null) => void
+}) {
+  const [cutting, setCutting] = useState(false)
+  const name = (id: string) => (id ? modelName(id) : t("the agent's default"))
+  // The model a session's running turn began on, when it is not its model now.
+  const behind = (s: AgentInfo | undefined) =>
+    s !== undefined && busy(s) && typeof s.turn_model === "string" && s.turn_model !== (s.model ?? "") ? s.turn_model : null
+  const [workFrom, chatFrom] = [behind(work), behind(chat)]
+  const s =
+    workFrom !== null || chatFrom !== null
+      ? { from: (workFrom ?? chatFrom)!, to: e.model, work: workFrom !== null, chat: chatFrom !== null }
+      : null
+
+  if (!s)
+    return switched === null ? null : (
+      <div className="emp-model-switch done" role="status">
+        <Check size={14} />
+        <span>{t("{model} is in effect: its next turn, in the chat or at work, runs on it.", { model: name(switched) })}</span>
+      </div>
+    )
+
+  const cut = async () => {
+    setCutting(true)
+    try {
+      onUpsert(await switchEmployeeNow(e.id))
+      onError(null)
+    } catch (err) {
+      onError((err as Error).message)
+    } finally {
+      setCutting(false)
+    }
+  }
+
+  const names = { from: name(s.from), to: name(s.to) }
+  return (
+    <div className="emp-model-switch" role="status">
+      <Hourglass size={14} />
+      <span>
+        {s.work && s.chat
+          ? t("The turns now running, at work and in the chat, are still on {from}. {to} takes over as each ends.", names)
+          : s.work
+            ? t("The work turn now running is still on {from}. {to} takes over when it ends; the chat is on it already.", names)
+            : t("The reply now being written in the chat is still on {from}. {to} takes over when it ends; work is on it already.", names)}
+      </span>
+      {s.work && (
+        <button type="button" className="text-btn" disabled={cutting} onClick={() => void cut()}>
+          {t("Cut the work turn and switch now")}
+        </button>
+      )}
+    </div>
+  )
+}
+
+// Each agent's models, its best first: what an employee starts on; then the
+// ones a session's own model menu offers.
+const DEFAULTS: Record<AgentBackend, [string, string][]> = {
   claude_code: [
     ["opus", "Opus"],
     ["sonnet", "Sonnet"],
@@ -1195,14 +1287,26 @@ const MODELS: Record<AgentBackend, [string, string][]> = {
   codex: [["", t("Codex's default")]],
 }
 
+const MODELS = Object.fromEntries(
+  (Object.keys(DEFAULTS) as AgentBackend[]).map((backend) => [
+    backend,
+    [
+      ...DEFAULTS[backend],
+      ...SESSION_MODELS[backend]
+        .filter((id) => !DEFAULTS[backend].some(([known]) => known === id))
+        .map((id): [string, string] => [id, modelName(id)]),
+    ],
+  ]),
+) as Record<AgentBackend, [string, string][]>
+
 function ModelField({ backend, value, onChange }: { backend: AgentBackend; value: string | undefined; onChange: (model: string) => void }) {
   const options = MODELS[backend]
   const known = options.some(([id]) => id === value)
   return (
     <label>
       <span>{t("Model")}</span>
-      <select value={value ?? ""} onChange={(ev) => onChange(ev.target.value)} disabled={options.length === 1}>
-        {!known && value && <option value={value}>{value}</option>}
+      <select value={value ?? ""} onChange={(ev) => onChange(ev.target.value)}>
+        {!known && value && <option value={value}>{modelName(value)}</option>}
         {options.map(([id, label]) => (
           <option key={id} value={id}>
             {label}

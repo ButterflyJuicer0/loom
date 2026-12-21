@@ -102,10 +102,19 @@ export default {
   "Agent, model and budget": "引擎、模型与预算",
   Agent: "引擎",
   Model: "模型",
-  "Spent, it stops and asks you; what you approve on top counts for that day only. The agent is for good; a model change applies once its sessions restart.":
-    "预算用完后它会停下来问你；你追加批准的额度仅当天有效。引擎选定后不可更改；更换模型会在它的会话重启后生效。",
-  "{agent} reports no cost, so the budget is turns a day; past it, it stops and asks you, and what you approve counts for that day only. The agent is for good; a model change applies once its sessions restart.":
-    "{agent} 不报告花费，所以预算按每天的轮数计；超出后它会停下来问你，你批准的额度仅当天有效。引擎选定后不可更改；更换模型会在它的会话重启后生效。",
+  "Spent, it stops and asks you; what you approve on top counts for that day only. The agent is for good; a model change reaches its chat and its work session once saved, from each one's next turn.":
+    "预算用完后它会停下来问你；你追加批准的额度仅当天有效。引擎选定后不可更改；更换模型在保存后就同步到它的聊天和工作两个会话，各自从下一轮开始用新模型。",
+  "{agent} reports no cost, so the budget is turns a day; past it, it stops and asks you, and what you approve counts for that day only. The agent is for good; a model change reaches its chat and its work session once saved, from each one's next turn.":
+    "{agent} 不报告花费，所以预算按每天的轮数计；超出后它会停下来问你，你批准的额度仅当天有效。引擎选定后不可更改；更换模型在保存后就同步到它的聊天和工作两个会话，各自从下一轮开始用新模型。",
+  "the agent's default": "引擎默认模型",
+  "{model} is in effect: its next turn, in the chat or at work, runs on it.": "已切换到 {model}：聊天和工作的下一轮都用它。",
+  "The turns now running, at work and in the chat, are still on {from}. {to} takes over as each ends.":
+    "工作和聊天正在跑的这一轮仍在用 {from}，各自结束后切到 {to}。",
+  "The work turn now running is still on {from}. {to} takes over when it ends; the chat is on it already.":
+    "工作会话正在跑的这一轮仍在用 {from}，结束后切到 {to}；聊天已经切换。",
+  "The reply now being written in the chat is still on {from}. {to} takes over when it ends; work is on it already.":
+    "聊天里正在写的这条回复仍在用 {from}，写完后切到 {to}；工作会话已经切换。",
+  "Cut the work turn and switch now": "打断这一轮，立即切换",
   "Ask me first before": "做这些事之前先问我",
   "One per line. It asks with an urgent update, and waits.": "每行一项。它会发一条紧急动态来问你，然后等你答复。",
   Permissions: "权限",

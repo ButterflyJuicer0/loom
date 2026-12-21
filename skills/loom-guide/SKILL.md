@@ -322,6 +322,23 @@ Some features are told only in the skill that uses them and in
   queued message follows (docs/architecture.md §2.9). To check that a report
   arrived, look for the notice itself (`GET /notices`, or
   `~/.loom/notices.json`), not the employee's word.
+- **Changing an employee's model takes effect at once.** In its Settings
+  (Agent, model and budget; the menu has the agent's models, a session's
+  menu included) or with `PATCH /employees/<id> {"model": "…"}` (`""`: the
+  agent's default), both its chat and its work session take the new model,
+  and each one's next turn runs on it — Claude Code, Kiro and Codex
+  employees alike; there is no need to patch its sessions or to pause it. A
+  turn already running finishes on the model it began on (no agent can
+  change model inside a turn): Settings says so under the model while that
+  lasts, the employee's `model_switch` (`from`, `to`, `work`, `chat`) says
+  the same over the API, and "Cut the work turn and switch now"
+  (`POST /employees/<id>/switch_now`) interrupts the work turn and wakes it
+  again at once on the new model — for a turn stuck retrying a model that
+  will not answer. It does not cut a reply in the chat (stop that in the
+  chat), and it leaves earlier days' sessions alone. An id that is not
+  shaped like a model id is refused; one the provider does not know is
+  accepted, and the next turn fails with the provider's error.
+  docs/architecture.md §2.9, `Loom.Employees.switch_model/1`.
 
 If the docs don't settle it, read the code: `lib/` (Elixir server),
 `frontend/src/` (UI), `node/` (loom-node). Say which you checked.

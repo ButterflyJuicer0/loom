@@ -421,6 +421,9 @@ export type AgentInfo = {
   // The model from the next turn on; null for the agent's default. See
   // `MODELS`. Older servers do not send it.
   model?: string | null
+  // The model the turn now running began on ("" for the agent's default),
+  // which a change made since does not reach; null outside a turn.
+  turn_model?: string | null
   created_at: number
   // The last message either way, as ms since the epoch: what orders the
   // sidebar and what its age shows. Older servers do not send it.
@@ -1572,6 +1575,10 @@ export type Employee = {
   workspace: string
   // Things waiting for its next wake-up.
   pending_notes: number
+  // A model change that a turn still running is ahead of: that turn (of the
+  // work session, the chat, or both) finishes on `from`; null when none is.
+  // As of when this was read: the page goes by its sessions' `turn_model`.
+  model_switch: { from: string; to: string; work: boolean; chat: boolean } | null
 }
 
 export type EmployeeSettings = Partial<
@@ -1622,6 +1629,11 @@ export function deleteEmployee(id: string): Promise<void> {
 
 export function pauseEmployee(id: string, paused: boolean): Promise<Employee> {
   return one(apiCall(`/api/employees/${id}/pause`, { method: "POST", body: JSON.stringify({ paused }) }))
+}
+
+/** Cut the work turn still on the old model; it wakes again on the new one. */
+export function switchEmployeeNow(id: string): Promise<Employee> {
+  return one(apiCall(`/api/employees/${id}/switch_now`, { method: "POST" }))
 }
 
 export function wakeEmployee(id: string, note?: string): Promise<Employee> {

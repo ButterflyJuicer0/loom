@@ -812,4 +812,96 @@ defmodule Loom.EmployeesTest do
     assert text =~ "time for your weekly report"
     refute text =~ ~r/daily report/i
   end
+
+  describe "changing the model" do
+    test "both sessions take it for their next turn, whatever the agent", %{server: server} do
+      for {backend, model} <- [
+            {"claude_code", "us.anthropic.claude-sonnet-5-5"},
+            {"kiro", "claude-sonnet-5"},
+            {"codex", "openai.gpt-6.2-sol"}
+          ] do
+        {:ok, e} = Employees.create(%{"name" => "小换", "backend" => backend}, server)
+        {:ok, e} = Employees.update(e["id"], %{"model" => model}, server)
+
+        assert e["model"] == model
+        assert Agent.info(e["chat_session"]).model == model
+        assert Agent.info(e["work_session"]).model == model
+        # Nothing was running: nothing to wait for.
+        assert e["model_switch"] == nil
+
+        # And the agent's own default again.
+        {:ok, e} = Employees.update(e["id"], %{"model" => ""}, server)
+        assert Agent.info(e["work_session"]).model == nil
+      end
+    end
+
+    test "a Codex employee's sessions start on its model", %{server: server} do
+      {:ok, e} =
+        Employees.create(
+          %{"name" => "小码", "backend" => "codex", "model" => "openai.gpt-6.2-astra"},
+          server
+        )
+
+      assert Agent.info(e["work_session"]).model == "openai.gpt-6.2-astra"
+      assert Agent.info(e["chat_session"]).model == "openai.gpt-6.2-astra"
+    end
+
+    test "what is not a model id is refused, and nothing changes", %{server: server} do
+      {:ok, e} = Employees.create(%{"name" => "小换"}, server)
+
+      assert {:error, "model is not a model id"} =
+               Employees.update(e["id"], %{"model" => "--dangerously-skip-permissions"}, server)
+
+      assert {:ok, %{"model" => "opus"}} = Employees.get(e["id"], server)
+      assert Agent.info(e["work_session"]).model == "opus"
+    end
+
+    test "a turn in the middle finishes on the old one, and the page is told until it ends",
+         %{server: server} do
+      {:ok, e} = Employees.create(%{"name" => "小换"}, server)
+      {:ok, _} = Employees.wake(e["id"], nil, server)
+      BackendStub.await_turn()
+
+      {:ok, e} = Employees.update(e["id"], %{"model" => "sonnet"}, server)
+      assert Agent.info(e["work_session"]).model == "sonnet"
+
+      assert %{"from" => "opus", "to" => "sonnet", "work" => true, "chat" => false} =
+               e["model_switch"]
+
+      # Changed again before the turn ended: that turn is still on the first.
+      {:ok, e} = Employees.update(e["id"], %{"model" => "haiku"}, server)
+      assert %{"from" => "opus", "to" => "haiku", "work" => true} = e["model_switch"]
+
+      end_turn(e["work_session"], card(%{"summary" => "done", "sleep_minutes" => 30}), server)
+      {:ok, e} = Employees.get(e["id"], server)
+      assert e["model_switch"] == nil
+      assert e["status"] == "sleeping"
+    end
+
+    test "the boss can cut that turn: it wakes again at once, told why", %{server: server} do
+      {:ok, e} = Employees.create(%{"name" => "小换"}, server)
+      {:ok, _} = Employees.wake(e["id"], nil, server)
+      BackendStub.await_turn()
+      {:ok, e} = Employees.update(e["id"], %{"model" => "sonnet"}, server)
+      assert e["model_switch"]["work"]
+
+      # Cut, and woken again in the same breath, on the new model.
+      {:ok, e} = Employees.switch_now(e["id"], server)
+      text = BackendStub.await_turn()
+      assert text =~ "The boss changed your model to sonnet"
+      assert text =~ "your model was switched"
+      assert e["status"] == "working"
+      assert e["model_switch"] == nil
+      assert Agent.info(e["work_session"]).turn_model == "sonnet"
+    end
+
+    test "cutting with no turn running does nothing", %{server: server} do
+      {:ok, e} = Employees.create(%{"name" => "小换"}, server)
+      end_turn(e["work_session"], "", server)
+      {:ok, before} = Employees.get(e["id"], server)
+      {:ok, after_} = Employees.switch_now(e["id"], server)
+      assert after_["wake_at"] == before["wake_at"]
+      assert after_["pending_notes"] == before["pending_notes"]
+    end
+  end
 end

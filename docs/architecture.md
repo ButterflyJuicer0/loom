@@ -246,6 +246,24 @@ says when it needs the user.
   turn is a wake-up or the user answering. Neither is in the lists; the
   Employees section of the sidebar opens a page with Chat, KPIs, Updates (the
   work session), Reports and Settings.
+- **Changing the model** (Settings, or `PATCH /api/employees/:id
+  {"model": …}`; `""` is the agent's default) reaches both sessions at once:
+  `Employees.switch_model/1` gives each the new one as its own model menu
+  would (`Agent.set_model/2`), so each one's **next turn** runs on it, for
+  all three agents — Claude Code and Kiro start a new process on it and
+  resume the conversation, Codex takes its model turn by turn (and a Codex
+  employee's sessions now start on its model too). A turn in the middle is
+  **left to finish on the model it began on**: cutting it would throw away
+  work the boss did not ask to lose, and no agent can change model inside a
+  turn. The session remembers which model that was (`turn_model` on its
+  summary, `""` for the default, nil outside a turn); the employee's view
+  has `model_switch` (`from`, `to`, `work`, `chat`) while a turn is behind,
+  and Settings says so under the model, with "Cut the work turn and switch
+  now" for when that turn is not worth waiting for (stuck retrying a model
+  that answers 429, say): `POST /api/employees/:id/switch_now` interrupts
+  the work turn and wakes it again at once, told why. The chat's reply is
+  the boss's to stop. An id no session would take is refused. Sessions of
+  earlier days (`past_work`, `past_chat`) are not touched.
 - **A heartbeat, not a loop.** A one-minute tick wakes an employee when its
   `wake_at` comes (within its hours), or for the weekly report
   (`reports/weekly-YYYY-Www.md`). No daily report since 2026-10-31 (the boss

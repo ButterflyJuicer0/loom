@@ -46,6 +46,10 @@ defmodule LoomWeb.EmployeeController do
   # POST /api/employees/:id/wake — an optional `note` goes with it.
   def wake(conn, %{"id" => id} = params), do: reply(conn, Employees.wake(id, params["note"]))
 
+  # POST /api/employees/:id/switch_now — cut the work turn still running on
+  # the model of before a change; it wakes again at once on the new one.
+  def switch_now(conn, %{"id" => id}), do: reply(conn, Employees.switch_now(id))
+
   # POST /api/employees/:id/seen — what it reported has been read.
   def seen(conn, %{"id" => id}), do: reply(conn, Employees.seen(id))
 

@@ -97,6 +97,7 @@ defmodule LoomWeb.Router do
     post "/employees/:id/wake", EmployeeController, :wake
     post "/employees/:id/approve", EmployeeController, :approve
     post "/employees/:id/seen", EmployeeController, :seen
+    post "/employees/:id/switch_now", EmployeeController, :switch_now
     post "/employees/:id/kpis", EmployeeController, :add_kpi
     patch "/employees/:id/kpis/:kpi", EmployeeController, :update_kpi
     delete "/employees/:id/kpis/:kpi", EmployeeController, :delete_kpi
