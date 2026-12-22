@@ -46,6 +46,11 @@ Some features are told only in the skill that uses them and in
   project's sleep is shown what it still has on the card, carries what is
   still open into its new post, or takes the part off with
   `loom-notice withdraw sleep` (`lib/loom/notices.ex`, `Loom.Dream.Prompt`).
+- **A dream that failed.** When a sleep's turn ends in an error (the model
+  could not be reached), it does not count: "last dreamed" goes back to the
+  night before, the sessions stay "to go over", and it is tried again an hour
+  later while the night window lasts, otherwise the next night. The run is
+  kept in `~/.loom/dream.json` with `failed` and why (`lib/loom/dream.ex`).
 - **Which engine a session runs on.** Every row in the sidebar shows the
   engine's icon — Claude Code, Codex or Kiro — after the status dot, with its
   name on hover (`BackendIcon` in `frontend/src/Sidebar.tsx`). An idle row

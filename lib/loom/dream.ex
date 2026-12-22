@@ -20,6 +20,10 @@ defmodule Loom.Dream do
     wall-clock time), at least 12 hours after the last sleep, with at least
     one session in the scope active since then, none of them mid-turn, and none
     touched for 30 minutes. One scope at a time. Or now, by hand.
+  - **A night that failed did not happen.** When the sleep's turn ends in an
+    error (the model could not be reached, say), the scope last slept when it
+    did before, so the next sleep still goes over those sessions. It is tried
+    again an hour later, while the window lasts.
   - **Undoable.** The memory directory is a git repository, committed before
     each sleep and after each turn of the sleep session. Undo restores the
     directory as it was before the last sleep, as a new commit.
@@ -36,6 +40,7 @@ defmodule Loom.Dream do
   @tick :timer.minutes(10)
   @quiet_ms :timer.minutes(30)
   @gap_ms :timer.hours(12)
+  @retry_ms :timer.hours(1)
   @runs_kept 30
   @default_window [3, 6]
   @default_offset 480
@@ -244,11 +249,11 @@ defmodule Loom.Dream do
 
   # Every turn of a sleep session ends with its memory committed: the night's
   # work, or what the user's answer changed the morning after.
-  def handle_info({:turn_ended, id, _summary}, state) do
+  def handle_info({:turn_ended, id, summary}, state) do
     case Enum.find(state.scopes, fn {_scope, s} -> id in [s["session"] | s["past"] || []] end) do
       {scope, _} ->
         if dir = memory_dir(scope), do: commit(dir, "after a sleep turn")
-        {:noreply, state}
+        {:noreply, night_ended(state, scope, id, summary[:outcome])}
 
       nil ->
         {:noreply, state}
@@ -256,6 +261,33 @@ defmodule Loom.Dream do
   end
 
   def handle_info(_message, state), do: {:noreply, state}
+
+  # The first turn to end after a sleep began is the sleep itself; the ones
+  # after it are the user's answers, and say nothing about the night. A run
+  # from before runs kept `since` is left as it is.
+  defp night_ended(state, scope, id, outcome) do
+    case scope_state(state, scope) do
+      %{"session" => ^id, "runs" => [%{"since" => since} = run | rest]} = s
+      when not is_map_key(run, "ended_at") ->
+        run = Map.put(run, "ended_at", System.system_time(:millisecond))
+
+        s =
+          case outcome do
+            {:error, message} ->
+              Logger.warning("Loom.Dream: #{scope}'s sleep failed: #{message}")
+              run = Map.put(run, "failed", to_string(message))
+              Map.merge(s, %{"last_run_at" => since, "runs" => [run | rest]})
+
+            _ ->
+              Map.put(s, "runs", [run | rest])
+          end
+
+        save(put_in(state.scopes[scope], s))
+
+      _ ->
+        state
+    end
+  end
 
   # ── Deciding ────────────────────────────────────────────────────────────
 
@@ -270,10 +302,15 @@ defmodule Loom.Dream do
     s["enabled"] != false and
       in_window?(local_hour(now, state.utc_offset), state.window) and
       now - last >= @gap_ms and
+      now - failed_at(s) >= @retry_ms and
       Enum.any?(awake, &(active_at(&1) > last)) and
       not Enum.any?(mine, &(&1.status in [:starting, :running])) and
       Enum.all?(awake, &(now - active_at(&1) >= @quiet_ms))
   end
+
+  # When the last sleep failed, if it did.
+  defp failed_at(%{"runs" => [%{"failed" => _, "ended_at" => at} | _]}), do: at
+  defp failed_at(_), do: 0
 
   @doc false
   def in_window?(hour, [from, to]) when from <= to, do: hour >= from and hour < to
@@ -337,7 +374,13 @@ defmodule Loom.Dream do
       case Agent.submit(id, display(sessions), origin: "dream", prompt: prompt) do
         {:ok, _} ->
           now = System.system_time(:millisecond)
-          run = %{"at" => now, "sessions" => length(sessions), "before" => before}
+
+          run = %{
+            "at" => now,
+            "sessions" => length(sessions),
+            "before" => before,
+            "since" => s["last_run_at"]
+          }
 
           s =
             s
@@ -632,7 +675,7 @@ defmodule Loom.Dream do
       session: s["session"],
       enabled: s["enabled"] != false,
       last_run_at: since,
-      runs: Enum.map(s["runs"] || [], &Map.take(&1, ["at", "sessions", "undone"])),
+      runs: Enum.map(s["runs"] || [], &Map.take(&1, ["at", "sessions", "undone", "failed"])),
       can_undo: Enum.any?(s["runs"] || [], &(&1["undone"] != true and is_binary(&1["before"]))),
       pending_sessions: pending,
       memory_dir: dir,
