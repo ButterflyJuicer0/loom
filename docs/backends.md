@@ -374,9 +374,17 @@ stream-json. Codex and Kiro have nothing of the kind.
   a background agent 15 minutes after its turn ended, whatever it was doing.
   While a background task is live the session keeps the process
   (`Backend.busy?/1`), `/reload` waits for it, and a restart leaves it
-  running as it leaves a turn. Changing the session's model or effort still
-  respawns the process before the next turn; the tasks that went with it are
-  reported stopped.
+  running as it leaves a turn. Changing the session's model or effort
+  respawns the process before the next turn, unless a background task is
+  live: then the process is asked instead (measured on 2.1.334), before the
+  turn's message. `{subtype: "set_model", model}` answers `{model}`, and the
+  next `system/init` names the new model; without `model` it goes to the
+  default. A model the API refuses is answered `error` ("… · model not
+  changed") with the `model` it stays on, which the session shows.
+  `{subtype: "apply_flag_settings", settings: {effortLevel}}` takes every
+  level of `--effort`; null is the model's default, whatever `--effort` said.
+  The task goes on, and its ending is read by the new model. Tasks that do go
+  with a process are reported stopped.
 - **An ordinary MCP tool call is not a task.** A 45-second call to a stdio
   server's tool never produced `task_started`; `background_tasks` with its
   `tool_use_id` answered `{backgrounded: false}` and the call ran to its end

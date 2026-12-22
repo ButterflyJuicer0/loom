@@ -254,4 +254,74 @@ defmodule Loom.Agent.Backend.ClaudeCodeTasksTest do
       assert gone.lost == [@task]
     end
   end
+
+  describe "another model or effort" do
+    # A handle whose stdin is a file, to read back what was asked of it.
+    defp live(dir, overrides) do
+      path = Path.join(dir, "in")
+      {:ok, input} = :file.open(path, [:write, :raw, :binary])
+      proc = %Loom.Agent.Proc{dir: dir, in: input}
+      {handle(Map.merge(%{proc: proc, model: "one", effort: "low"}, overrides)), path}
+    end
+
+    defp asked(path),
+      do: path |> File.read!() |> String.split("\n", trim: true) |> Enum.map(&Jason.decode!/1)
+
+    @tag :tmp_dir
+    test "with work in the background: the process is asked, and kept", %{tmp_dir: dir} do
+      {handle, path} = live(dir, %{})
+      {handle, _} = feed(handle, [@started, @backgrounded])
+      assert ClaudeCode.busy?(handle)
+
+      kept = handle |> ClaudeCode.set_effort("max") |> ClaudeCode.set_model("two")
+      assert kept.proc == handle.proc
+      assert %{model: "two", effort: "max", tasks: %{@task => _}, lost: []} = kept
+
+      assert [
+               %{
+                 "request" => %{
+                   "subtype" => "apply_flag_settings",
+                   "settings" => %{"effortLevel" => "max"}
+                 }
+               },
+               %{"request" => %{"subtype" => "set_model", "model" => "two"}}
+             ] = asked(path)
+
+      # The same again asks nothing; the default is asked for by naming none.
+      kept = kept |> ClaudeCode.set_effort("max") |> ClaudeCode.set_model("two")
+      ClaudeCode.set_model(kept, nil)
+      assert [_, _, %{"request" => request}] = asked(path)
+      assert request == %{"subtype" => "set_model"}
+    end
+
+    @tag :tmp_dir
+    test "a model the API refuses is said, and asked for again next turn", %{tmp_dir: dir} do
+      {handle, path} = live(dir, %{})
+      {handle, _} = feed(handle, [@started, @backgrounded])
+      handle = ClaudeCode.set_model(handle, "no.such-model")
+      [%{"request_id" => id}] = asked(path)
+
+      {handle, out} =
+        feed(handle, [
+          %{
+            "type" => "control_response",
+            "response" => %{
+              "subtype" => "error",
+              "request_id" => id,
+              "error" => "API error: 400 The provided model identifier is invalid · model not changed",
+              "error_code" => "check_rejected",
+              "model" => "one"
+            }
+          }
+        ])
+
+      assert [{:error, %{message: message}}] = events(out)
+      assert message =~ "no.such-model"
+      assert message =~ "still on one"
+      assert handle.model == "one"
+
+      ClaudeCode.set_model(handle, "no.such-model")
+      assert length(asked(path)) == 2
+    end
+  end
 end
