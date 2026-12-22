@@ -174,8 +174,7 @@ defmodule Loom.Agent.Backend.ClaudeCode do
       sandbox: Backend.meta_get(meta, :sandbox) == true,
       # `--model`, when the session pins one; Claude Code's default otherwise.
       model: Backend.meta_get(meta, :cc_model),
-      # `--effort`, which a running process cannot change: nil for the model's
-      # default. See set_effort/2.
+      # `--effort`: nil for the model's default. See set_effort/2.
       effort: Backend.meta_get(meta, :cc_effort),
       # `total_cost_usd` as the running process last reported it: a running
       # total since that process started, so a turn's cost is the difference.
@@ -494,20 +493,47 @@ defmodule Loom.Agent.Backend.ClaudeCode do
 
   # A flag, so a warm process spawned with another level is let go of; the
   # turn about to start spawns its successor, which resumes the conversation.
+  # Not when that would take work in the background with it: such a process is
+  # asked to change instead (measured on 2.1.334, docs/backends.md §6.16).
   @impl Backend
   def set_effort(handle, effort) do
-    if Map.get(handle, :effort) == effort,
-      do: handle,
-      else: %{teardown(handle) | effort: effort}
+    cond do
+      Map.get(handle, :effort) == effort ->
+        handle
+
+      keeps_work?(handle) ->
+        settings = %{"effortLevel" => effort}
+
+        handle
+        |> control("effort", %{"subtype" => "apply_flag_settings", "settings" => settings})
+        |> Map.put(:effort, effort)
+
+      true ->
+        %{teardown(handle) | effort: effort}
+    end
   end
 
-  # Also a flag (`--model`), so the same as set_effort/2.
+  # Also a flag (`--model`), so the same as set_effort/2. Asked to change, the
+  # process checks the model first and stays on the one it had if the API
+  # refuses it: see the `control_response` in translate/2.
   @impl Backend
   def set_model(handle, model) do
-    if Map.get(handle, :model) == model,
-      do: handle,
-      else: %{teardown(handle) | model: model}
+    cond do
+      Map.get(handle, :model) == model ->
+        handle
+
+      keeps_work?(handle) ->
+        request = %{"subtype" => "set_model"}
+        # Without a model: Claude Code's own default.
+        request = if model, do: Map.put(request, "model", model), else: request
+        handle |> control("model", request) |> Map.put(:model, model)
+
+      true ->
+        %{teardown(handle) | model: model}
+    end
   end
+
+  defp keeps_work?(handle), do: handle.proc != nil and busy?(handle)
 
   @impl Backend
   def release(%{proc: nil} = handle), do: {:ok, handle}
@@ -1125,6 +1151,23 @@ defmodule Loom.Agent.Backend.ClaudeCode do
       _block, acc ->
         acc
     end)
+  end
+
+  # The model we asked a running process for was refused, and it stays on the
+  # one it had. Said, since the turn that follows is not the one asked for;
+  # and remembered as the model it is on, so the next turn asks again.
+  defp translate(handle, %{
+         "type" => "control_response",
+         "response" => %{"subtype" => "error", "request_id" => "model_" <> _} = response
+       }) do
+    still = response["model"]
+    reason = response["error"] || "no reason given"
+
+    {if(is_binary(still), do: Map.put(handle, :model, still), else: handle),
+     [
+       {:event, :error,
+        %{message: "could not switch to #{inspect(handle.model)}, still on #{still}: #{reason}"}}
+     ]}
   end
 
   # The ack for our own interrupt. `still_queued` would list messages that

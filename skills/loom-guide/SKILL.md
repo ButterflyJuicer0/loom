@@ -190,7 +190,8 @@ Some features are told only in the skill that uses them and in
   otherwise at rest the line where "Working…" would be says how many are
   still running. Work in the background keeps the session's process alive
   past its 15-minute idle timer and through `/reload` until it is done, and
-  carries on through a Loom restart. Limits: Claude Code only; only subagents
+  carries on through a Loom restart and a change of the session's model or
+  thinking level. Limits: Claude Code only; only subagents
   and shell commands — an ordinary MCP tool call cannot be sent on (Claude
   Code answers `backgrounded: false`) nor stopped by itself, and neither can
   the built-in file and web tools: stop the turn instead; what a subagent
