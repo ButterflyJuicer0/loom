@@ -48,11 +48,15 @@ defmodule Loom.Agent.Proc do
   # been reused by the time a node comes back.
   @marker "loom-agent"
 
+  # `in` is opened before the pid is told: a FIFO nobody has open forgets what
+  # was written to it, so a line written and let go of before the CLI had
+  # opened it would be lost, and the CLI would wait for it forever.
   @script """
   exec </dev/null >/dev/null 2>&1
   d=$1; shift
+  exec 3<>"$d/in"
   echo $$ > "$d/pid"
-  "$@" <>"$d/in" >>"$d/out" 2>>"$d/err"
+  "$@" <&3 3>&- >>"$d/out" 2>>"$d/err"
   echo $? > "$d/status"
   """
 

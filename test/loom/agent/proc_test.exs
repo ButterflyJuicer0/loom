@@ -80,6 +80,37 @@ defmodule Loom.Agent.ProcTest do
     assert Proc.adopt("a_proc") == :error
   end
 
+  test "a line written and let go of at once still reaches the process", %{tmp_dir: dir} do
+    # A race with the process opening its stdin, so many tries.
+    lost =
+      for i <- 1..60, reduce: 0 do
+        lost ->
+          {:ok, proc} = spawn_sh(~s(read l; echo "bye $l"), dir)
+          :ok = Proc.write(proc, "#{i}\n")
+          Proc.checkpoint(proc, %{})
+          Proc.close(proc)
+
+          {:ok, proc, %{}} = Proc.adopt("a_proc")
+          if exits?(proc), do: lost, else: Proc.kill(proc) && lost + 1
+      end
+
+    assert lost == 0
+  end
+
+  defp exits?(proc, tries \\ 60)
+  defp exits?(_proc, 0), do: false
+
+  defp exits?(proc, tries) do
+    case Proc.poll(proc) do
+      {_, _, {:exited, 0}} ->
+        true
+
+      {_, proc, :alive} ->
+        Process.sleep(10)
+        exits?(proc, tries - 1)
+    end
+  end
+
   test "without a checkpoint there is nothing to adopt", %{tmp_dir: dir} do
     {:ok, proc} = spawn_sh(@echo, dir)
     Proc.close(proc)
