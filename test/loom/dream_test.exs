@@ -45,6 +45,13 @@ defmodule Loom.DreamTest do
     {:ok, dream: name, dir: dir}
   end
 
+  # As the backend does when the model cannot be reached.
+  defp fail_turn(id, message) do
+    [{pid, _}] = Registry.lookup(Loom.Agent.Registry, id)
+    send(pid, {:stub, [{:event, :turn_failed, %{reason: message}}]})
+    :sys.get_state(pid)
+  end
+
   defp finish_turn(id) do
     [{pid, _}] = Registry.lookup(Loom.Agent.Registry, id)
     send(pid, {:stub, [{:event, :turn_done, %{}}]})
@@ -112,6 +119,18 @@ defmodule Loom.DreamTest do
                [session(%{last_active_at: @night - :timer.minutes(50)})],
                @night
              )
+    end
+
+    test "again an hour after a night that failed, not sooner" do
+      failed = fn ago ->
+        put_in(@state.scopes["home"], %{
+          "last_run_at" => @night - :timer.hours(24),
+          "runs" => [%{"failed" => "no answer", "ended_at" => @night - ago}]
+        })
+      end
+
+      refute Dream.due?(failed.(:timer.minutes(50)), "home", [session(%{})], @night)
+      assert Dream.due?(failed.(:timer.minutes(61)), "home", [session(%{})], @night)
     end
 
     test "not while a session is working, or was a moment ago" do
@@ -197,6 +216,41 @@ defmodule Loom.DreamTest do
     assert {:error, :sleeping} = Dream.run("home", dream)
     # And the session is the same one next time.
     assert {:ok, ^id} = Dream.open("home", dream)
+  end
+
+  test "a night that failed is gone over again, and an answer that failed is not a night",
+       %{dream: dream, dir: dir} do
+    {:ok, _} = Agent.start_session("a_lost", backend: :claude_code, title: "Lost")
+    {:ok, _} = Agent.submit("a_lost", "remember this")
+    BackendStub.await_turn()
+    finish_turn("a_lost")
+
+    assert {:ok, %{session: id, last_run_at: at}} = Dream.run("home", dream)
+    assert is_integer(at)
+    assert BackendStub.await_turn() =~ "(a_lost)"
+    fail_turn(id, "Connection refused")
+
+    assert {:ok, %{last_run_at: nil, pending_sessions: 1, runs: [%{"failed" => failed}]}} =
+             Dream.status("home", dream)
+
+    assert failed =~ "Connection refused"
+
+    # The next one has the session in it again, and this time it works.
+    assert {:ok, %{session: id, last_run_at: at}} = Dream.run("home", dream)
+    assert BackendStub.await_turn() =~ "(a_lost)"
+    finish_turn(id)
+    assert {:ok, %{last_run_at: ^at, pending_sessions: 0}} = Dream.status("home", dream)
+
+    # The user's answer in the morning, failing: the night stands.
+    {:ok, _} = Agent.submit(id, "1 yes")
+    BackendStub.await_turn()
+    fail_turn(id, "504")
+    assert {:ok, %{last_run_at: ^at, runs: [night, _]}} = Dream.status("home", dream)
+    refute Map.has_key?(night, "failed")
+
+    # And it is on disk.
+    saved = dir |> Path.join("dream.json") |> File.read!() |> Jason.decode!()
+    assert saved["scopes"]["home"]["last_run_at"] == at
   end
 
   test "a sleep can be undone", %{dream: dream} do
