@@ -336,4 +336,78 @@ defmodule Loom.Agent.RestoreTest do
 
     assert Agent.info(id).last_active_at == active
   end
+
+  describe "when the session supervisor gives up" do
+    # 2026-12-21: a recompile on the dev node made every running session crash
+    # at once, their restarts failed the same way, and the supervisor went past
+    # its restart limit. The application restarted it empty, and the sidebar
+    # showed no sessions at all although every one of them was still on disk.
+    test "every session comes back" do
+      ids = for _ <- 1..25, do: new_session()
+      start_supervised!({Loom.Agent.Bootstrap, name: :restore_test_bootstrap})
+      supervisor = Process.whereis(Loom.Agent.SessionSupervisor)
+      ref = Process.monitor(supervisor)
+
+      # More crashes within five seconds than the supervisor allows.
+      for id <- ids, pid = current_pid(id), do: Process.exit(pid, :kill)
+
+      assert_receive {:DOWN, ^ref, :process, ^supervisor, :shutdown}, 5_000
+
+      assert_eventually(fn ->
+        live = MapSet.new(Agent.list_sessions(), & &1.id)
+        Enum.all?(ids, &MapSet.member?(live, &1))
+      end)
+
+      assert Process.whereis(Loom.Agent.SessionSupervisor) not in [nil, supervisor]
+    end
+  end
+
+  describe "while its backend is being recompiled" do
+    defmodule Reloading do
+      @moduledoc false
+      # The stub, except that `decode/2` is "not loaded" the first few times,
+      # as a module is while the code reloader rebuilds it.
+      for {name, arity} <- Loom.BackendStub.__info__(:functions), name != :decode do
+        args = Macro.generate_arguments(arity, __MODULE__)
+
+        def unquote(name)(unquote_splicing(args)),
+          do: Loom.BackendStub.unquote(name)(unquote_splicing(args))
+      end
+
+      def decode(handle, message) do
+        case :persistent_term.get({__MODULE__, :misses}, 0) do
+          0 ->
+            Loom.BackendStub.decode(handle, message)
+
+          n ->
+            :persistent_term.put({__MODULE__, :misses}, n - 1)
+            raise UndefinedFunctionError, module: __MODULE__, function: :decode, arity: 2
+        end
+      end
+    end
+
+    test "a session waits for the new code instead of crashing" do
+      config = Application.get_env(:loom, Loom.Agent)
+
+      Application.put_env(
+        :loom,
+        Loom.Agent,
+        Keyword.put(config, :backends, %{claude_code: Reloading})
+      )
+
+      on_exit(fn -> :persistent_term.erase({Reloading, :misses}) end)
+
+      id = new_session()
+      Agent.submit(id, "go")
+      BackendStub.await_turn()
+      pid = current_pid(id)
+
+      :persistent_term.put({Reloading, :misses}, 2)
+      send(pid, {:stub, [{:event, :turn_done, %{context_tokens: 9_000}}]})
+
+      assert_eventually(fn -> Agent.info(id).status == :idle end)
+      assert current_pid(id) == pid
+      assert :persistent_term.get({Reloading, :misses}) == 0
+    end
+  end
 end

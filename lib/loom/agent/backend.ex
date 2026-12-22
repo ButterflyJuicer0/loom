@@ -372,7 +372,8 @@ defmodule Loom.Agent.Backend do
   end
 
   @doc "`background/2`, for a backend that has it; `{:error, :unsupported}` otherwise."
-  def background(kind, handle, tool_use_id), do: optional(kind, :background, [handle, tool_use_id])
+  def background(kind, handle, tool_use_id),
+    do: optional(kind, :background, [handle, tool_use_id])
 
   @doc "`stop_task/2`, for a backend that has it; `{:error, :unsupported}` otherwise."
   def stop_task(kind, handle, task_id), do: optional(kind, :stop_task, [handle, task_id])
@@ -434,6 +435,33 @@ defmodule Loom.Agent.Backend do
   defp default_impl(:claude_code), do: Loom.Agent.Backend.ClaudeCode
   defp default_impl(:codex), do: Loom.Agent.Backend.Codex
   defp default_impl(:kiro), do: Loom.Agent.Backend.Kiro
+
+  @doc """
+  Wait up to `timeout` ms for `module` to be loaded; whether it is.
+
+  On a dev node the code reloader unloads a module while it rebuilds it, so a
+  session calling into its backend at that moment would crash. See
+  `Loom.Agent.Session`.
+  """
+  @spec await_loaded(module(), non_neg_integer()) :: boolean()
+  def await_loaded(module, timeout \\ 10_000) do
+    deadline = System.monotonic_time(:millisecond) + timeout
+    do_await_loaded(module, deadline)
+  end
+
+  defp do_await_loaded(module, deadline) do
+    cond do
+      Code.ensure_loaded?(module) ->
+        true
+
+      System.monotonic_time(:millisecond) >= deadline ->
+        false
+
+      true ->
+        Process.sleep(50)
+        do_await_loaded(module, deadline)
+    end
+  end
 
   @doc """
   Parse a persisted or user-supplied backend name.

@@ -59,6 +59,15 @@ Some features are told only in the skill that uses them and in
   leaves nothing on disk; the backend logs that once, not
   every minute, and picks `codex` up within a minute of it being installed
   (no restart).
+- **All sessions gone from the sidebar.** They are only on disk
+  (`~/.loom/sessions`) until a process brings each back; the sidebar and
+  `loom-session list` show the live ones. If the session supervisor gives up
+  (many sessions crashing at once), `Loom.Agent.Bootstrap` notices and
+  restores every session again within seconds; the log says "SessionSupervisor
+  went down … restoring the sessions". On a dev node (`mix phx.server`) a
+  session that receives output while its backend module is being recompiled
+  waits for the new code (up to 10 s) instead of crashing. Sessions still
+  missing after a minute: restart Loom.
 - **Devices on a network with broken IPv6.** loom-node retries a failed dial
   over IPv4 only, then keeps trying IPv4 first, so such a device comes online
   without turning IPv6 off. It needs a loom-node with this fix: an older one
