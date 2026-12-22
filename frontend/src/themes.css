@@ -343,3 +343,10 @@ html[data-style]:not([data-style="default"]) :is(.team-needs.check, .team-chip:n
 html[data-style]:not([data-style="default"]) .team-row-needs {
   border-radius: var(--pill);
 }
+
+/* Dream's tabs (Sleep.tsx) are the theme's own tabs in these themes, each
+   with its outline: no tray round them. */
+html:is([data-style="bunny"], [data-style="celeste"], [data-style="isaac"], [data-style="stardew"]) .sleep-tabs {
+  gap: 4px;
+  background: none;
+}

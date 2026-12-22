@@ -1694,7 +1694,7 @@ html[data-style="bunny"][data-theme] .emp-empty::before {
 }
 
 /* Tabs: tags, the chosen one fur. */
-html[data-style="bunny"][data-theme] :is(.emp-tab, .proj-tab, .bell-tabs button, .emp-pill, .team-project, .team-link) {
+html[data-style="bunny"][data-theme] :is(.emp-tab, .proj-tab, .bell-tabs button, .sleep-tabs button, .emp-pill, .team-project, .team-link) {
   border: 0;
   border-radius: 6px;
   background: var(--sb-white);
@@ -1703,12 +1703,12 @@ html[data-style="bunny"][data-theme] :is(.emp-tab, .proj-tab, .bell-tabs button,
   box-shadow: inset 0 0 0 2px var(--sb-line);
 }
 
-html[data-style="bunny"][data-theme] :is(.emp-tab, .proj-tab, .bell-tabs button, .emp-pill, .team-project, .team-link):hover {
+html[data-style="bunny"][data-theme] :is(.emp-tab, .proj-tab, .bell-tabs button, .sleep-tabs button, .emp-pill, .team-project, .team-link):hover {
   background: var(--sb-blue-fill);
   color: var(--sb-blue-ink);
 }
 
-html[data-style="bunny"][data-theme] :is(.emp-tab, .proj-tab, .bell-tabs button).on {
+html[data-style="bunny"][data-theme] :is(.emp-tab, .proj-tab, .bell-tabs button, .sleep-tabs button).on {
   background: var(--sb-fur-fill);
   color: var(--sb-fur-ink);
   box-shadow:

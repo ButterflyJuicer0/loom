@@ -120,7 +120,7 @@
   gap: 2px;
   padding: 2px;
   border-radius: 10px;
-  background: #ffffff0a;
+  background: color-mix(in srgb, var(--fg) 4%, transparent);
 }
 
 .sleep-tabs button {
@@ -139,7 +139,7 @@
 }
 
 .sleep-tabs button.on {
-  background: #ffffff1a;
+  background: color-mix(in srgb, var(--fg) 10%, transparent);
   color: var(--fg);
 }
 
@@ -183,7 +183,7 @@
   margin-bottom: 18px;
   padding: 14px 16px;
   border-radius: 14px;
-  background: #ffffff0a;
+  background: color-mix(in srgb, var(--fg) 4%, transparent);
 }
 
 .sleep-bar-moon {
@@ -202,21 +202,10 @@
   min-width: 0;
 }
 
-.sleep-now {
+.sleep-now,
+.sleep-undo {
   flex: 0 0 auto;
-  padding: 7px 14px;
-  border: 0;
-  border-radius: 999px;
-  background: var(--fg);
-  color: #111;
-  font: inherit;
-  font-size: 0.875rem;
-  cursor: pointer;
-}
-
-.sleep-now:disabled {
-  opacity: 0.4;
-  cursor: default;
+  white-space: nowrap;
 }
 
 .sleep-undo {
@@ -234,6 +223,19 @@
 .sleep-dim {
   color: var(--fg-dim);
   font-size: 0.85rem;
+}
+
+/* Why the last one came to nothing. The whole of it is in the report. */
+.sleep-failed {
+  display: -webkit-box;
+  overflow: hidden;
+  margin-top: 2px;
+  color: var(--red);
+  font-size: 0.85rem;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
 }
 
 .sleep-note {
@@ -366,6 +368,10 @@
   opacity: 0.55;
 }
 
+.sleep-run-failed {
+  color: var(--red);
+}
+
 /* A phone has no room for a title beside the tabs, and the tabs say where
    this is. */
 @media (max-width: 640px) {
@@ -379,5 +385,15 @@
 
   .sleep-head-spacer {
     display: none;
+  }
+
+  /* The words across the bar, its buttons in a row under them. */
+  .sleep-bar {
+    flex-wrap: wrap;
+    gap: 10px 12px;
+  }
+
+  .sleep-bar-text {
+    flex-basis: calc(100% - 3rem);
   }
 }

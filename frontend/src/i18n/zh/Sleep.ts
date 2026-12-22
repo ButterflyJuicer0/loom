@@ -17,6 +17,7 @@ export default {
   "Last dreamed {when}": "上次 Dream：{when}",
   "Has not dreamed yet": "还没有 Dream 过",
   "today {time}": "今天 {time}",
+  "The one {when} failed: {why}": "{when} 那次失败了：{why}",
   "Nothing new since then": "此后没有新内容",
   "{n} session to go over": "{n} 个会话待整理",
   "{n} sessions to go over": "{n} 个会话待整理",
@@ -49,4 +50,5 @@ export default {
   "{n} session": "{n} 个会话",
   "{n} sessions": "{n} 个会话",
   undone: "已撤销",
+  failed: "失败",
 } satisfies Record<string, string>
