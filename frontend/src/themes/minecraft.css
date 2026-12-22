@@ -205,7 +205,7 @@ html[data-style="minecraft"][data-theme] .sidebar .session-list {
 
 /* ── Buttons: stone ───────────────────────────────────────────────────── */
 
-html[data-style="minecraft"][data-theme] :is(.text-btn, .option, .nav-item, .composer-btn, .to-bottom, .login-btn, .replies-send, .reply, .dial-btn, .bell-btn:not(.icon-btn), .tasks-composer-btn, .tasks-round, .proj-round, .emp-pill, .emp-new, .new-chat, .new-chat-more, .queue-steer, .search-cancel, .settings-back, .sleep-now, .share-go, .share-cancel, .code-copy) {
+html[data-style="minecraft"][data-theme] :is(.text-btn, .option, .nav-item, .composer-btn, .to-bottom, .login-btn, .replies-send, .reply, .dial-btn, .bell-btn:not(.icon-btn), .tasks-composer-btn, .tasks-round, .proj-round, .emp-pill, .team-project, .team-link, .emp-new, .new-chat, .new-chat-more, .queue-steer, .search-cancel, .settings-back, .sleep-now, .share-go, .share-cancel, .code-copy) {
   border: solid transparent;
   border-width: 4px 4px 6px;
   border-image: var(--mc-button) 2 2 3 2 / 4px 4px 6px 4px stretch;
@@ -218,7 +218,7 @@ html[data-style="minecraft"][data-theme] :is(.text-btn, .option, .nav-item, .com
   opacity: 1;
 }
 
-html[data-style="minecraft"][data-theme] :is(.text-btn, .option, .nav-item, .composer-btn, .to-bottom, .login-btn, .replies-send, .reply, .dial-btn, .bell-btn:not(.icon-btn), .tasks-composer-btn, .tasks-round, .proj-round, .emp-pill, .emp-new, .new-chat, .new-chat-more, .queue-steer, .search-cancel, .settings-back, .sleep-now, .share-go, .share-cancel, .code-copy):is(:hover, :focus-visible):not(:disabled) {
+html[data-style="minecraft"][data-theme] :is(.text-btn, .option, .nav-item, .composer-btn, .to-bottom, .login-btn, .replies-send, .reply, .dial-btn, .bell-btn:not(.icon-btn), .tasks-composer-btn, .tasks-round, .proj-round, .emp-pill, .team-project, .team-link, .emp-new, .new-chat, .new-chat-more, .queue-steer, .search-cancel, .settings-back, .sleep-now, .share-go, .share-cancel, .code-copy):is(:hover, :focus-visible):not(:disabled) {
   border-image-source: var(--mc-button-hover);
   background: var(--mc-stone) 0 0 / 32px 32px #6f6f6f;
   color: #ffffff;
@@ -234,7 +234,7 @@ html[data-style="minecraft"][data-theme] :is(.text-btn, .option, .composer-btn, 
   cursor: default;
 }
 
-html[data-style="minecraft"][data-theme] :is(.text-btn, .option, .nav-item, .composer-btn, .to-bottom, .replies-send, .reply, .dial-btn, .bell-btn:not(.icon-btn), .tasks-composer-btn, .tasks-round, .proj-round, .emp-pill, .emp-new, .new-chat, .new-chat-more, .settings-back, .code-copy) svg {
+html[data-style="minecraft"][data-theme] :is(.text-btn, .option, .nav-item, .composer-btn, .to-bottom, .replies-send, .reply, .dial-btn, .bell-btn:not(.icon-btn), .tasks-composer-btn, .tasks-round, .proj-round, .emp-pill, .team-project, .team-link, .emp-new, .new-chat, .new-chat-more, .settings-back, .code-copy) svg {
   filter: drop-shadow(1px 1px 0 #3f3f3f);
 }
 

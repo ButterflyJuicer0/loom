@@ -1430,7 +1430,7 @@ html[data-style="celeste"][data-theme] :is(.emp-tab, .proj-tab, .bell-tabs butto
 }
 
 /* Small buttons on a page or a card: girders too, the one that matters wood. */
-html[data-style="celeste"][data-theme] :is(.emp-pill, .bell-acts .bell-btn) {
+html[data-style="celeste"][data-theme] :is(.emp-pill, .team-project, .team-link, .bell-acts .bell-btn) {
   padding: 2px 8px;
   border: 4px solid transparent;
   border-radius: 0;
@@ -1446,7 +1446,7 @@ html[data-style="celeste"][data-theme] :is(.emp-pill.strong, .bell-acts .bell-bt
   opacity: 1;
 }
 
-html[data-style="celeste"][data-theme] :is(.emp-pill, .bell-acts .bell-btn):hover {
+html[data-style="celeste"][data-theme] :is(.emp-pill, .team-project, .team-link, .bell-acts .bell-btn):hover {
   background: transparent;
   filter: brightness(1.1);
 }

@@ -327,3 +327,19 @@ html[data-style]:not([data-style="default"]) :is(.team-card.blocked, .team-card.
 html[data-style]:not([data-style="default"]) .team-card.review .team-card-title::before {
   background: var(--green);
 }
+
+/* The team's small labels (how many need you, a task's status, the
+   sidebar's count) are cut to the theme's shape and outline: square in a
+   square theme, at the theme's border width. */
+html[data-style]:not([data-style="default"]) :is(.team-needs, .team-chip) {
+  border-width: var(--bw);
+  border-radius: var(--pill);
+}
+
+html[data-style]:not([data-style="default"]) :is(.team-needs.check, .team-chip:not(.blocked, .review)) {
+  border-color: var(--border);
+}
+
+html[data-style]:not([data-style="default"]) .team-row-needs {
+  border-radius: var(--pill);
+}

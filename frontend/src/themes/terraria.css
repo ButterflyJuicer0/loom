@@ -1509,7 +1509,7 @@ html[data-style="terraria"][data-theme] .reply.on {
 
 /* ── Buttons: the menu's ──────────────────────────────────────────────── */
 
-html[data-style="terraria"][data-theme] :is(.text-btn, .login-btn, .replies-send, .dial-btn, .bell-btn:not(.icon-btn), .emp-pill, .emp-new, .new-chat, .new-chat-more, .queue-steer, .tool-stop, .search-cancel, .settings-back, .sleep-now, .share-go, .share-cancel) {
+html[data-style="terraria"][data-theme] :is(.text-btn, .login-btn, .replies-send, .dial-btn, .bell-btn:not(.icon-btn), .emp-pill, .team-project, .team-link, .emp-new, .new-chat, .new-chat-more, .queue-steer, .tool-stop, .search-cancel, .settings-back, .sleep-now, .share-go, .share-cancel) {
   border: 8px solid transparent;
   border-image: url("./art/terraria-button.svg") 4 / 8px stretch;
   border-radius: 0;
@@ -1524,11 +1524,11 @@ html[data-style="terraria"][data-theme] :is(.text-btn, .login-btn, .replies-send
   transition: none;
 }
 
-html[data-style="terraria"][data-theme] :is(.text-btn, .replies-send, .bell-btn:not(.icon-btn), .emp-pill, .emp-new, .queue-steer, .tool-stop, .search-cancel, .settings-back, .sleep-now, .share-go, .share-cancel) {
+html[data-style="terraria"][data-theme] :is(.text-btn, .replies-send, .bell-btn:not(.icon-btn), .emp-pill, .team-project, .team-link, .emp-new, .queue-steer, .tool-stop, .search-cancel, .settings-back, .sleep-now, .share-go, .share-cancel) {
   padding: 0 8px;
 }
 
-html[data-style="terraria"][data-theme] :is(.text-btn, .login-btn, .replies-send, .dial-btn, .bell-btn:not(.icon-btn), .emp-pill, .emp-new, .new-chat, .new-chat-more, .queue-steer, .tool-stop, .search-cancel, .settings-back, .sleep-now, .share-go, .share-cancel):is(:hover, :focus-visible):not(:disabled) {
+html[data-style="terraria"][data-theme] :is(.text-btn, .login-btn, .replies-send, .dial-btn, .bell-btn:not(.icon-btn), .emp-pill, .team-project, .team-link, .emp-new, .new-chat, .new-chat-more, .queue-steer, .tool-stop, .search-cancel, .settings-back, .sleep-now, .share-go, .share-cancel):is(:hover, :focus-visible):not(:disabled) {
   border-image-source: url("./art/terraria-button-hover.svg");
   background-color: #5a6cb0;
   color: var(--tr-yellow);

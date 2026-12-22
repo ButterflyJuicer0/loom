@@ -1677,7 +1677,7 @@ html[data-style="deadcells"][data-theme] .login-error {
 
 /* ── Tabs and pills: plates; the bar on the one you are on ──────────── */
 
-html[data-style="deadcells"][data-theme] :is(.emp-tab, .proj-tab, .bell-tabs button, .emp-chip, .emp-pill:not(.strong), .sleep-tabs button, .bell-btn, .emp-inline-btn, .dsess-filter) {
+html[data-style="deadcells"][data-theme] :is(.emp-tab, .proj-tab, .bell-tabs button, .emp-chip, .emp-pill:not(.strong), .team-project, .team-link, .sleep-tabs button, .bell-btn, .emp-inline-btn, .dsess-filter) {
   border: 0;
   border-radius: 3px;
   background: var(--dc-plate);
@@ -1686,7 +1686,7 @@ html[data-style="deadcells"][data-theme] :is(.emp-tab, .proj-tab, .bell-tabs but
   transition: none;
 }
 
-html[data-style="deadcells"][data-theme] :is(.emp-tab, .proj-tab, .bell-tabs button, .emp-chip, .emp-pill:not(.strong), .sleep-tabs button, .bell-btn, .emp-inline-btn, .dsess-filter):hover {
+html[data-style="deadcells"][data-theme] :is(.emp-tab, .proj-tab, .bell-tabs button, .emp-chip, .emp-pill:not(.strong), .team-project, .team-link, .sleep-tabs button, .bell-btn, .emp-inline-btn, .dsess-filter):hover {
   background: var(--dc-plate-hi);
   color: var(--foreground);
   box-shadow: inset 0 0 0 1px var(--dc-cyan-hi);

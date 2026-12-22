@@ -1767,7 +1767,7 @@ html[data-style="balatro"][data-theme] input[type="checkbox"]:checked {
    Orange as Options and Back are; blue for the one that plays; red for the
    one that discards. Raised on a shadow, and down into it when pressed. */
 
-html[data-style="balatro"][data-theme] :is(.text-btn, .login-btn, .replies-send, .bell-acts .bell-btn, .boss-button, .sleep-now, .share-go, .emp-pill, .keep-btn) {
+html[data-style="balatro"][data-theme] :is(.text-btn, .login-btn, .replies-send, .bell-acts .bell-btn, .boss-button, .sleep-now, .share-go, .emp-pill, .team-project, .team-link, .keep-btn) {
   border: 2px solid transparent;
   border-image: var(--f-orange) var(--n3d2);
   border-radius: 6px;
@@ -1779,13 +1779,13 @@ html[data-style="balatro"][data-theme] :is(.text-btn, .login-btn, .replies-send,
   transition: none;
 }
 
-html[data-style="balatro"][data-theme] :is(.text-btn, .login-btn, .replies-send, .bell-acts .bell-btn, .boss-button, .sleep-now, .share-go, .emp-pill, .keep-btn):hover:not(:disabled) {
+html[data-style="balatro"][data-theme] :is(.text-btn, .login-btn, .replies-send, .bell-acts .bell-btn, .boss-button, .sleep-now, .share-go, .emp-pill, .team-project, .team-link, .keep-btn):hover:not(:disabled) {
   background: none;
   color: #ffffff;
   filter: brightness(1.08);
 }
 
-html[data-style="balatro"][data-theme] :is(.text-btn, .login-btn, .replies-send, .bell-acts .bell-btn, .boss-button, .sleep-now, .share-go, .emp-pill, .keep-btn):active:not(:disabled) {
+html[data-style="balatro"][data-theme] :is(.text-btn, .login-btn, .replies-send, .bell-acts .bell-btn, .boss-button, .sleep-now, .share-go, .emp-pill, .team-project, .team-link, .keep-btn):active:not(:disabled) {
   translate: 0 4px;
   border-image: var(--f-orange-down) var(--n3);
 }

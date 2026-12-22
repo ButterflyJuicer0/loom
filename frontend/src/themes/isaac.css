@@ -1536,7 +1536,7 @@ html[data-style="isaac"][data-theme] input[type="checkbox"]:checked {
 }
 
 /* Nothing here is round: the game's corners are squares. */
-html[data-style="isaac"][data-theme] :is(.install-tab, .dsess-filter, .search-field, .keep-btn, .meeting-bar, .meeting-btn, .meeting-fold-head, .meeting-fold-body, .chat-project, .unsent-mark, .ref-chip, .ref-chip-x, .chat-picker-search, .chat-picker-list button, .emp-tab, .emp-tab-count, .emp-pill, .emp-approval-custom, .emp-new, .kpi-status, .kpi-track, .kpi-fill, .emp-report-kind, .emp-back, .emp-chip, .emp-hire-chat, .tasks-round, .tasks-composer-error, .task-day, .bell-send, .bell-tabs button, .todo-add, .proj-round, .proj-tab, .proj-session-more, .sleep-tabs, .sleep-now, .share-cancel, .share-go, .share-dialog, .share-preview, .dial-btn, .slider-thumb, .moon-btn.proj-moon) {
+html[data-style="isaac"][data-theme] :is(.install-tab, .dsess-filter, .search-field, .keep-btn, .meeting-bar, .meeting-btn, .meeting-fold-head, .meeting-fold-body, .chat-project, .unsent-mark, .ref-chip, .ref-chip-x, .chat-picker-search, .chat-picker-list button, .emp-tab, .emp-tab-count, .emp-pill, .team-project, .team-link, .emp-approval-custom, .emp-new, .kpi-status, .kpi-track, .kpi-fill, .emp-report-kind, .emp-back, .emp-chip, .emp-hire-chat, .tasks-round, .tasks-composer-error, .task-day, .bell-send, .bell-tabs button, .todo-add, .proj-round, .proj-tab, .proj-session-more, .sleep-tabs, .sleep-now, .share-cancel, .share-go, .share-dialog, .share-preview, .dial-btn, .slider-thumb, .moon-btn.proj-moon) {
   border-radius: 0;
 }
 
@@ -1556,7 +1556,7 @@ html[data-style="isaac"][data-theme] :is(.emp-tab, .proj-tab, .bell-tabs button,
 }
 
 /* Small buttons: scraps too. */
-html[data-style="isaac"][data-theme] :is(.emp-pill, .emp-new, .emp-back, .keep-btn, .sleep-now, .share-cancel, .share-go, .meeting-btn, .queue-steer, .tool-stop) {
+html[data-style="isaac"][data-theme] :is(.emp-pill, .team-project, .team-link, .emp-new, .emp-back, .keep-btn, .sleep-now, .share-cancel, .share-go, .meeting-btn, .queue-steer, .tool-stop) {
   border: 6px solid transparent;
   border-image: var(--note-frame) 4 / 6px round;
   background: var(--note) padding-box;
