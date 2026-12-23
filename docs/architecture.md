@@ -275,7 +275,14 @@ says when it needs the user.
   gap and the heartbeat; `continue` is a minute), KPI progress (never `done`,
   which becomes `review` for the user to accept), a report. No card: sleep
   until the heartbeat, or until a wake already planned (by an earlier card,
-  or the boss's "wake now" during the turn). Every turn's card is read:
+  or the boss's "wake now" during the turn). A work turn that **failed** (the
+  provider's error, after the agent's own retries: a rate limit, a gateway
+  down) is tried again after 15, 30, 60, then 120 minutes, never later than
+  the heartbeat; after four such tries it is the heartbeat again, and a turn
+  that ends well starts the count over. A weekly report that failed is
+  written at the next try the same day, and the notes a failed wake-up carried
+  are repeated if the next one is in a new session. Not for a turn a safety
+  classifier stopped. Every turn's card is read:
   `{:turn_ended, …}` is announced for a turn a queued message follows at
   once too (`more: true`; the employee stays at work and that turn's own card
   comes after). The chat ends with a card only to add KPIs, hand a note

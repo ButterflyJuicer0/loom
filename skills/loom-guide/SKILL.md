@@ -337,6 +337,14 @@ Some features are told only in the skill that uses them and in
   queued message follows (docs/architecture.md §2.9). To check that a report
   arrived, look for the notice itself (`GET /notices`, or
   `~/.loom/notices.json`), not the employee's word.
+- **An employee's wake-up failed (429, gateway down).** Its Updates say "The
+  turn failed: …" with the provider's error. Claude Code has by then retried
+  up to ten times over about three minutes. Loom wakes the employee again
+  after 15, 30, 60, then 120 minutes (never later than its heartbeat, and
+  within its hours), then goes back to the heartbeat until a turn ends well.
+  Nothing has to be done for a limit that passes; to try now, wake it from
+  its page. A weekly report that failed is tried again the same day.
+  `Loom.Employees` `next_wake/3`, `@retry_min`.
 - **Changing an employee's model takes effect at once.** In its Settings
   (Agent, model and budget; the menu has the agent's models, a session's
   menu included) or with `PATCH /employees/<id> {"model": "…"}` (`""`: the

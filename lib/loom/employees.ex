@@ -83,6 +83,9 @@ defmodule Loom.Employees do
   @chat_quiet_ms :timer.minutes(30)
   @write_handoff "Loom starts your work session afresh from your next wake-up. Before this turn ends, write HANDOFF.md as the rules say, so the new session can carry on."
   @spend_days_kept 60
+  # Minutes until a turn that failed is tried again, the first time and the
+  # times after; then it is left to the heartbeat.
+  @retry_min [15, 30, 60, 120]
 
   @defaults %{
     "role" => "",
@@ -702,6 +705,8 @@ defmodule Loom.Employees do
   # Why it should wake now, or nil.
   defp due(e, now) do
     cond do
+      # A turn failed: the weekly report too waits for the time to try again.
+      e["failed"] && is_integer(e["wake_at"]) && now < e["wake_at"] -> nil
       report_due?(e, :weekly, now) -> :weekly_report
       is_integer(e["wake_at"]) and now >= e["wake_at"] and in_hours?(e, now) -> :wake
       true -> nil
@@ -710,6 +715,7 @@ defmodule Loom.Employees do
 
   defp wake_up(e, reason, now, boss) do
     with {:ok, e} <- e |> turn_over(now) |> ensure_sessions(),
+         e = retell(e),
          ctx = Map.put(context(e, boss.boss, now), :sent, sent(e)) |> Map.put(:team, boss.team),
          prompt = Prompt.wake(e, reason, ctx),
          {:ok, _} <-
@@ -725,6 +731,7 @@ defmodule Loom.Employees do
         "wake_at" => nil,
         "wake_reason" => nil,
         "inbox" => [],
+        "inbox_sent" => %{"session" => e["work_session"], "items" => untold(e) ++ e["inbox"]},
         "fresh" => false,
         "wake_sent" => Map.put(Prompt.marks(e, ctx), "session", e["work_session"])
       })
@@ -739,6 +746,19 @@ defmodule Loom.Employees do
       Logger.warning("Loom.Employees: #{e["id"]} could not wake: #{inspect(reason)}")
       Map.put(e, "wake_at", now + min_gap(e))
   end
+
+  # What a failed wake-up was told is still in its session. When the next one
+  # is in another, it is told there again, or it would never be read.
+  defp retell(%{"failed" => _, "inbox_sent" => %{"session" => s, "items" => items}} = e) do
+    if s == e["work_session"],
+      do: e,
+      else: e |> Map.put("inbox", items ++ e["inbox"]) |> Map.delete("inbox_sent")
+  end
+
+  defp retell(e), do: e
+
+  defp untold(%{"failed" => _, "inbox_sent" => %{"items" => items}}), do: items
+  defp untold(_e), do: []
 
   # What the last wake-up of this same work session already carried, so an
   # unchanged section goes as one line instead of again in full. A new
@@ -932,6 +952,7 @@ defmodule Loom.Employees do
   end
 
   defp work_ended(e, card, summary, now) do
+    e = count_failure(e, summary)
     {next, why} = next_wake(e, card, now)
     report = card["report"]
 
@@ -1022,6 +1043,26 @@ defmodule Loom.Employees do
       else: e
   end
 
+  # Turns that failed in a row, on an error of the provider's (a rate limit, a
+  # gateway that is down), not one a safety classifier stopped. A weekly report
+  # that failed is still to be written.
+  defp count_failure(e, %{outcome: {:error, _}, flagged: false}) do
+    e = Map.update(e, "failed", 1, &(&1 + 1))
+    if e["turn_reason"] == "weekly_report", do: Map.put(e, "last_weekly", nil), else: e
+  end
+
+  defp count_failure(e, _summary), do: Map.drop(e, ["failed", "inbox_sent"])
+
+  # When to try again after a failure, or nil once it was tried enough.
+  defp retry_at(%{"failed" => n} = e, now) when is_integer(n) do
+    case Enum.at(@retry_min, n - 1) do
+      nil -> nil
+      min -> max(now + min * 60_000, now + min_gap(e))
+    end
+  end
+
+  defp retry_at(_e, _now), do: nil
+
   # When to wake next: as the card says, but no sooner than the minimum gap
   # (a "continue" is a minute), and no later than the heartbeat. A card that
   # says nothing leaves a plan already made in place: the turn was not a
@@ -1030,8 +1071,15 @@ defmodule Loom.Employees do
   # while it ran.
   defp next_wake(e, card, now) do
     heartbeat = now + e["heartbeat_min"] * 60_000
+    retry = retry_at(e, now)
 
     cond do
+      # Sooner than the heartbeat: what failed was the provider, and hours may
+      # go by for a limit that lasts minutes. A wake already planned sooner
+      # stands.
+      retry && retry < heartbeat && !(is_integer(e["wake_at"]) && e["wake_at"] <= retry) ->
+        {retry, "your last turn failed before it was done; carry on from where it stopped"}
+
       card["next"] == "continue" ->
         {now + 60_000, "carrying on"}
 
@@ -2042,7 +2090,7 @@ defmodule Loom.Employees do
       end
 
     e
-    |> Map.drop(["inbox", "spend", "turns", "extra", "approval_asked", "fresh", "turn_reason", "wake_sent"])
+    |> Map.drop(["inbox", "spend", "turns", "extra", "approval_asked", "fresh", "turn_reason", "wake_sent", "failed", "inbox_sent"])
     |> Map.merge(%{
       "status" => status,
       "spent_today" => spent(e, now),

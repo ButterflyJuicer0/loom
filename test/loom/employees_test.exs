@@ -400,6 +400,98 @@ defmodule Loom.EmployeesTest do
     assert_in_delta e["wake_at"] - System.system_time(:millisecond), 90 * 60_000, 5_000
   end
 
+  # The provider refused the turn, as after Claude Code's own ten tries.
+  defp fail_turn(session, server) do
+    [{pid, _}] = Registry.lookup(Loom.Agent.Registry, session)
+    send(pid, {:stub, [{:event, :turn_failed, %{reason: "API Error: 429 Too many tokens"}}]})
+    :sys.get_state(pid)
+    :sys.get_state(server)
+  end
+
+  test "a turn that failed is tried again soon, later each time, then at the heartbeat",
+       %{server: server} do
+    {:ok, e} = Employees.create(%{"name" => "小测", "heartbeat_min" => 180}, server)
+    id = e["id"]
+    run = fn now -> :sys.replace_state(server, &Employees.run(&1, id, now)) end
+    {:ok, _} = Employees.wake(id, nil, server)
+    BackendStub.await_turn()
+
+    last =
+      for min <- [15, 30, 60, 120, 180], reduce: nil do
+        _ ->
+          fail_turn(e["work_session"], server)
+          {:ok, now} = Employees.get(id, server)
+          assert_in_delta now["wake_at"] - System.system_time(:millisecond), min * 60_000, 5_000
+          run.(now["wake_at"] - 1_000)
+          BackendStub.refute_turn()
+          run.(now["wake_at"])
+          BackendStub.await_turn()
+      end
+
+    # The fourth try is the last for a failure: this one was the heartbeat's.
+    assert last =~ "because: heartbeat"
+
+    # Once a turn went well, a failure starts again from the first gap.
+    end_turn(e["work_session"], "Done.", server)
+    {:ok, _} = Employees.wake(id, nil, server)
+    BackendStub.await_turn()
+    fail_turn(e["work_session"], server)
+    {:ok, now} = Employees.get(id, server)
+    assert_in_delta now["wake_at"] - System.system_time(:millisecond), 15 * 60_000, 5_000
+    run.(now["wake_at"])
+    assert BackendStub.await_turn() =~ "your last turn failed before it was done"
+  end
+
+  test "a weekly report that failed is written at the next try, not dropped or hammered",
+       %{server: server} do
+    {:ok, e} =
+      Employees.create(
+        %{"name" => "小报", "weekly_report" => %{"day" => 5, "time" => "18:00"}},
+        server
+      )
+
+    id = e["id"]
+    run = fn now -> :sys.replace_state(server, &Employees.run(&1, id, now)) end
+    {:ok, _} = Employees.wake(id, nil, server)
+    BackendStub.await_turn()
+    end_turn(e["work_session"], card(%{"next" => "sleep"}), server)
+
+    # Friday 2026-10-30, 18:01 for the boss.
+    friday = DateTime.to_unix(~U[2026-10-30 10:01:00Z], :millisecond)
+    run.(friday)
+    assert BackendStub.await_turn() =~ "time for your weekly report"
+    fail_turn(e["work_session"], server)
+
+    # Its next try is set by the real clock; brought to that Friday here.
+    at = friday + 15 * 60_000
+    :sys.replace_state(server, &put_in(&1.employees[id]["wake_at"], at))
+    run.(friday + 60_000)
+    BackendStub.refute_turn()
+    run.(at)
+    assert BackendStub.await_turn() =~ "time for your weekly report"
+  end
+
+  test "what a failed wake-up was told is told again in another session", %{server: server} do
+    {:ok, e} = Employees.create(%{"name" => "小记"}, server)
+    id = e["id"]
+    {:ok, _} = Employees.wake(id, "use the blue tiles", server)
+    assert BackendStub.await_turn() =~ "use the blue tiles"
+    fail_turn(e["work_session"], server)
+
+    # The same session still has it.
+    run = fn now -> :sys.replace_state(server, &Employees.run(&1, id, now)) end
+    {:ok, now} = Employees.get(id, server)
+    run.(now["wake_at"])
+    refute BackendStub.await_turn() =~ "use the blue tiles"
+    fail_turn(e["work_session"], server)
+
+    # Another one (a new day, say) does not.
+    :sys.replace_state(server, &put_in(&1.employees[id]["work_session"], nil))
+    {:ok, now} = Employees.get(id, server)
+    run.(now["wake_at"])
+    assert BackendStub.await_turn() =~ "use the blue tiles"
+  end
+
   test "the chat writes down KPIs and can wake the work session", %{server: server} do
     {:ok, e} = Employees.create(%{"name" => "小研"}, server)
     {:ok, _} = Agent.submit(e["chat_session"], "please research X by Friday")
