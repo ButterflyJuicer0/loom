@@ -444,7 +444,10 @@ defmodule Loom.Employees.Prompt do
     `loom-node read #{name} …`, `loom-node write #{name} …`. Your work products
     stay on #{name}. On this server keep only your own notes, in #{ctx.workspace}
     (worklog.md, HANDOFF.md, reports/), and your memory: your conversations
-    and memory live here, your work there. Looking things up is fine from
+    and memory live here, your work there. You can list, print and pack those
+    files (ls, find, cat, tar), so a folder of yours goes over in one piece:
+    `tar -czf - -C <folder> . | loom-node write #{name} <file>.tgz`, unpacked
+    there. Looking things up is fine from
     here: web search, web fetch and every MCP tool. Loom's shared browser is
     on this server, so not yours: to browse, use #{name}'s own browser (on
     Windows, Edge: `& "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe"

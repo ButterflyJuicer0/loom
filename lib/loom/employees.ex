@@ -37,7 +37,8 @@ defmodule Loom.Employees do
     what it does happens. Its sessions stay here, but every tool call is
     checked first (`Loom.Agent.Guard`, `rel/loom-guard`): commands, files,
     browsing and the web only through `loom-node` on that device; here, only
-    its own notes. What is refused is a line in its Updates. While the device
+    its own notes, which it may also list, print and pack to send over. What
+    is refused is a line in its Updates. While the device
     is offline it does not wake, so it spends nothing; offline past a
     heartbeat, the user is told once; back online, it carries on.
   - **Reports** go three ways: `info` is only written down, `important` is a
