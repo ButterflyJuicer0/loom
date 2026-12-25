@@ -1,6 +1,8 @@
 export default {
   "the boss": "老板",
   Nobody: "无人",
+  "See {who}'s work": "看{who}的工作会话",
+  "Chat with {who}": "和{who}聊",
   "someone who left": "已离开的成员",
   "Team settings": "团队设置",
   "{n} of {total} working": "{total} 人中 {n} 人在干活",

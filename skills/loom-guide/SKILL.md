@@ -374,7 +374,9 @@ Some features are told only in the skill that uses them and in
   a board, *By status* (To do, Doing, Blocked, To check, Done) or *By
   person*. A task has a title, "done when", an owner, who raised it, a
   status and a note. The user adds, hands out, accepts and sends back
-  tasks on the page; members move their own and raise tasks for each other
+  tasks on the page; a task's box has *See <owner>'s work* (its work
+  session — where to look when the task is blocked) and *Chat with
+  <owner>*; members move their own and raise tasks for each other
   in their work cards (`tasks`, `task_add`) — a member's "done" is "To
   check" until whoever raised it accepts. Members read a new task or a
   change at their next wake-up, not at once (use *Wake all*, or wake the

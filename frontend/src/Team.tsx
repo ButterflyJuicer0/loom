@@ -1,4 +1,4 @@
-import { Check, PanelLeft, Pause, Play, Plus, Settings as SettingsIcon, Undo2, Users, Wallet, X } from "lucide-react"
+import { ArrowUpRight, Check, MessageSquare, PanelLeft, Pause, Play, Plus, Settings as SettingsIcon, Undo2, Users, Wallet, X } from "lucide-react"
 import { useEffect, useState, type ReactNode } from "react"
 import { createPortal } from "react-dom"
 import { Confirm } from "./Confirm"
@@ -76,7 +76,7 @@ export function TeamPage({
   projects: Project[]
   showSidebarButton: boolean
   onToggleSidebar: () => void
-  onOpenEmployee: (id: string) => void
+  onOpenEmployee: (id: string, where?: "chat") => void
   onOpenProject: (id: string) => void
   onEdit: () => void
   onUpsertTeam: (team: Team) => void
@@ -297,6 +297,7 @@ export function TeamPage({
           owner={"id" in editing ? editing.owner : editing.owner}
           members={members}
           name={name}
+          onOpenEmployee={onOpenEmployee}
           onSave={(attrs) => change("id" in editing ? changeTeamTask(team.id, editing.id, attrs) : addTeamTask(team.id, attrs))}
           onDelete={"id" in editing ? () => change(deleteTeamTask(team.id, editing.id)) : undefined}
           onClose={() => setEditing(null)}
@@ -396,6 +397,7 @@ function TaskDialog({
   owner,
   members,
   name,
+  onOpenEmployee,
   onSave,
   onDelete,
   onClose,
@@ -404,6 +406,7 @@ function TaskDialog({
   owner: string | null
   members: Employee[]
   name: (id: string | null) => string
+  onOpenEmployee: (id: string, where?: "chat") => void
   onSave: (attrs: Partial<Pick<TeamTask, "title" | "criteria" | "owner" | "status" | "note">>) => Promise<void>
   onDelete?: () => Promise<void>
   onClose: () => void
@@ -422,6 +425,8 @@ function TaskDialog({
     await onSave({ ...draft, ...extra })
     onClose()
   }
+  // Whose task it is now, as saved: the way to its work, and to a word with it.
+  const holder = task ? members.find((e) => e.id === task.owner) : undefined
   return (
     <Modal title={task ? t("Task") : t("New task")} onClose={onClose}>
       <form
@@ -481,6 +486,16 @@ function TaskDialog({
             </label>
           )}
         </div>
+        {holder && (
+          <div className="team-task-go">
+            <button type="button" className="emp-pill" onClick={() => onOpenEmployee(holder.id)}>
+              <ArrowUpRight /> {t("See {who}'s work", { who: holder.name })}
+            </button>
+            <button type="button" className="emp-pill" onClick={() => onOpenEmployee(holder.id, "chat")}>
+              <MessageSquare /> {t("Chat with {who}", { who: holder.name })}
+            </button>
+          </div>
+        )}
         {task && (
           <label>
             <span>{t("Note")}</span>

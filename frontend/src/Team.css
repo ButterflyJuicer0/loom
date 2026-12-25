@@ -505,3 +505,10 @@
     padding: 3px 7px;
   }
 }
+
+/* In a task: straight to its owner's work session, or to a chat with it. */
+.team-task-go {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}

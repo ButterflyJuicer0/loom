@@ -907,7 +907,7 @@ function App() {
               projects={projects}
               showSidebarButton={narrow || !sidebarOpen}
               onToggleSidebar={() => (narrow ? setDrawerOpen(true) : setSidebarOpen(true))}
-              onOpenEmployee={(id) => openEmployee(id, "updates")}
+              onOpenEmployee={(id, where) => openEmployee(id, where ?? "updates")}
               onOpenProject={openProject}
               onEdit={() => setTeamDialog(shownTeam.id)}
               onUpsertTeam={upsertTeam}
