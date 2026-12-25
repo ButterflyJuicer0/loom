@@ -275,7 +275,7 @@ html[data-style]:not([data-style="default"]) .composer-btn.send:disabled {
 }
 
 /* Cards: tasks, notices, employees, device sessions, the phone's switcher. */
-html[data-style]:not([data-style="default"]) :is(.task-card, .task-template, .bell-card, .work-card, .kpi-card, .emp-stat, .emp-approval, .emp-attention, .team-member, .team-card, .team-review, .emp-report-row, .dsess-card, .switcher-card, .sleep-bar) {
+html[data-style]:not([data-style="default"]) :is(.task-card, .task-template, .bell-card, .work-card, .kpi-card, .emp-stat, .emp-approval, .emp-attention, .emp-model-switch, .team-member, .team-card, .team-review, .emp-report-row, .dsess-card, .switcher-card, .sleep-bar) {
   border: var(--bw) solid var(--border);
   border-radius: var(--r-lg);
   box-shadow: var(--raised);

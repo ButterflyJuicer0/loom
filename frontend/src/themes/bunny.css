@@ -603,7 +603,7 @@ html[data-style="bunny"][data-theme] :is(.modal, .session-menu, .backend-menu, .
 }
 
 /* Cards and boxes. */
-html[data-style="bunny"][data-theme] :is(.composer-box, .tasks-composer-box, .replies, .task-card, .task-template, .bell-card, .work-card, .kpi-card, .emp-stat, .emp-approval, .emp-attention, .team-member, .team-card, .team-review, .emp-report-row, .dsess-card, .switcher-card, .sleep-bar, .share-bar) {
+html[data-style="bunny"][data-theme] :is(.composer-box, .tasks-composer-box, .replies, .task-card, .task-template, .bell-card, .work-card, .kpi-card, .emp-stat, .emp-approval, .emp-attention, .emp-model-switch, .team-member, .team-card, .team-review, .emp-report-row, .dsess-card, .switcher-card, .sleep-bar, .share-bar) {
   border: 6px solid transparent;
   border-image: var(--sb-card) 3 / 6px stretch;
   border-radius: 0;
