@@ -1416,13 +1416,13 @@ html[data-style="celeste"][data-theme] .segmented button.on {
 }
 
 /* Tabs are the same: the open one a block of snow. */
-html[data-style="celeste"][data-theme] :is(.emp-tab, .proj-tab, .bell-tabs button, .dsess-filter, .task-day) {
+html[data-style="celeste"][data-theme] :is(.emp-tab, .proj-tab, .bell-tabs button, .sleep-tabs button, .dsess-filter, .task-day) {
   border: 2px solid color-mix(in srgb, var(--fg) 32%, transparent);
   border-radius: 0;
   background: transparent;
 }
 
-html[data-style="celeste"][data-theme] :is(.emp-tab, .proj-tab, .bell-tabs button, .dsess-filter, .task-day).on {
+html[data-style="celeste"][data-theme] :is(.emp-tab, .proj-tab, .bell-tabs button, .sleep-tabs button, .dsess-filter, .task-day).on {
   border-color: var(--fg);
   background: #ffffff;
   box-shadow: 0 2px 0 #5888f8;

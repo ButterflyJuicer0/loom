@@ -156,6 +156,8 @@ function MemoryPane({ scope, session, onReport }: { scope: string; session: Agen
   }, [scope, session.status, dream?.runs.length, dream?.can_undo])
 
   const asleep = busy(session)
+  // The last one, if it came to nothing: "last dreamed" is then the one before.
+  const failed = dream?.runs[0]?.failed !== undefined ? dream.runs[0] : null
   const sleepNow = async () => {
     try {
       setDream(await runDream(scope))
@@ -192,13 +194,16 @@ function MemoryPane({ scope, session, onReport }: { scope: string; session: Agen
               {dream.enabled ? t("dreams on its own {hours}", { hours: hours(dream.window) }) : t("only when asked")}
             </div>
           )}
+          {failed && !asleep && (
+            <div className="sleep-failed">{t("The one {when} failed: {why}", { when: when(failed.at), why: failed.failed ?? "" })}</div>
+          )}
         </div>
         {dream?.can_undo && !asleep && (
           <button className="text-btn sleep-undo" onClick={() => setUndoing(true)} title={t("Put the memory back as it was before the last sleep")}>
             <Undo2 /> {t("Undo last dream")}
           </button>
         )}
-        <button className="sleep-now" disabled={asleep || !dream} onClick={sleepNow}>
+        <button className="text-btn primary sleep-now" disabled={asleep || !dream} onClick={sleepNow}>
           {t("Dream now")}
         </button>
       </div>
@@ -327,6 +332,14 @@ function SettingsPane({ scope, scopeName, session }: { scope: string; scopeName:
                 ? t("{n} session", { n: r.sessions })
                 : t("{n} sessions", { n: r.sessions })}
             {r.undone && " · " + t("undone")}
+            {r.failed !== undefined && (
+              <>
+                {" · "}
+                <span className="sleep-run-failed" title={r.failed}>
+                  {t("failed")}
+                </span>
+              </>
+            )}
           </span>
         </div>
       ))}

@@ -1336,8 +1336,9 @@ export type Dream = {
   session: string | null
   enabled: boolean
   last_run_at: number | null
-  // Newest first.
-  runs: { at: number; sessions: number; undone?: boolean }[]
+  // Newest first. `failed` is why a run did not happen: it does not count,
+  // and its sessions are still to go over.
+  runs: { at: number; sessions: number; undone?: boolean; failed?: string }[]
   can_undo: boolean
   // Sessions active since the last sleep: what the next one would go over.
   pending_sessions: number
